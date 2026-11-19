@@ -1,8 +1,14 @@
 from rest_framework import serializers
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from ..models import Usuario
 from ..validators import validar_correo_institucional, validar_password
+
+
+class CuentaSuspendida(PermissionDenied):
+    default_detail = "Tu cuenta está suspendida. Si crees que es un error, contacta al equipo de moderación."
+    default_code = "cuenta_suspendida"
 
 
 class RegistroSerializer(serializers.Serializer):
@@ -28,6 +34,18 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        try:
+            return super().validate(attrs)
+        except AuthenticationFailed:
+            # Django rechaza igual una contraseña incorrecta y una cuenta suspendida.
+            # Solo se revela la suspensión si la contraseña es correcta, para no
+            # dejar que cualquiera averigüe qué correos están suspendidos.
+            usuario = Usuario.objects.filter(email__iexact=attrs.get("email", "")).first()
+            if usuario and not usuario.is_active and usuario.check_password(attrs.get("password", "")):
+                raise CuentaSuspendida()
+            raise
+
     @classmethod
     def get_token(cls, usuario):
         token = super().get_token(usuario)

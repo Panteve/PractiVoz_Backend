@@ -108,7 +108,9 @@ Comprueba correo y contraseña y devuelve los tokens. El token `access` incluye 
 }
 ```
 
-**Errores:** `401` si las credenciales son incorrectas o la cuenta está suspendida.
+**Errores:**
+- `401` `"No active account found with the given credentials"` si el correo no existe o la contraseña es incorrecta.
+- `403` `"Tu cuenta está suspendida. Si crees que es un error, contacta al equipo de moderación."` si la cuenta está suspendida **y la contraseña es correcta**. Con una contraseña incorrecta, una cuenta suspendida responde `401` como cualquier otra: así nadie puede averiguar qué correos están suspendidos sin conocer la contraseña.
 
 ---
 
@@ -223,8 +225,8 @@ No lleva cuerpo.
 | Código | Cuándo |
 |---|---|
 | `400` | Datos inválidos o una regla de negocio no se cumple. Los errores de negocio llegan como `{"detail": "mensaje"}`; los de validación, como `{"campo": ["mensaje"]}` |
-| `401` | No se envió token, el token expiró o la cuenta está suspendida |
-| `403` | El usuario tiene sesión pero su rol no le permite esa acción |
+| `401` | Credenciales incorrectas, no se envió token, el token expiró o el token es de una cuenta que ya fue suspendida |
+| `403` | El usuario tiene sesión pero su rol no le permite esa acción, o intentó iniciar sesión con una cuenta suspendida |
 | `404` | El recurso no existe |
 
 ---
