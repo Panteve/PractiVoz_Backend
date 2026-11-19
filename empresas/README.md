@@ -1,6 +1,6 @@
 # Módulo `empresas`
 
-Gestiona las empresas donde los estudiantes hacen sus prácticas. Los estudiantes las registran y el admin las revisa antes de publicarlas.
+Gestiona las empresas donde los estudiantes hacen sus prácticas. Los estudiantes las registran al declarar una práctica y el admin las revisa antes de publicarlas.
 
 Rutas base: **`/api/empresas/`**
 
@@ -8,10 +8,10 @@ Rutas base: **`/api/empresas/`**
 
 ## Qué hace el módulo
 
-- **Las empresas no son usuarios.** En el MVP no existe un rol de empresa: una empresa es solo un registro. Lo crea un estudiante cuando declara dónde hizo su práctica, si esa empresa todavía no existe en la plataforma.
+- **Las empresas no son usuarios.** En el MVP no existe un rol de empresa: una empresa es solo un registro. Lo crea un estudiante cuando declara dónde hizo su práctica, si esa empresa todavía no existe en la plataforma. **Este módulo no tiene endpoint para crear empresas:** se crean con `POST /api/practicas/` enviando `empresa_nueva` (ver el README de `practicas`).
 - **Todo pasa por revisión.** Toda empresa nueva entra en estado `por_revision`, aunque el cliente intente mandar otro estado. El admin decide si se publica, se rechaza o es un duplicado de otra.
 - **Privacidad del estudiante.** El modelo guarda quién registró cada empresa (`creada_por`), pero ese dato **nunca se expone en la API**: revelaría dónde hizo la práctica ese estudiante.
-- **Duplicados.** Si un estudiante registra una empresa que ya existía, el admin la "redirige" a la empresa real. La copia queda oculta y apunta a la original.
+- **Duplicados.** Si un estudiante registra una empresa que ya existía, el admin la "redirige" a la empresa real. La copia queda oculta, apunta a la original y sus prácticas pasan a la empresa real.
 
 ### Modelo `Empresa`
 
@@ -84,7 +84,6 @@ Todos los endpoints exigen sesión (`Authorization: Bearer <access>`).
 | Método | Ruta | Quién puede usarlo | Qué hace |
 |---|---|---|---|
 | GET | `` (raíz) | Estudiante y admin | Lista empresas, con filtros |
-| POST | `` (raíz) | Estudiante | Registra una empresa nueva |
 | GET | `<id>/` | Estudiante y admin | Muestra el detalle de una empresa |
 | PATCH | `<id>/` | Admin | Edita los datos de una empresa |
 | POST | `<id>/aprobar/` | Admin | Publica una empresa por revisión |
@@ -117,40 +116,6 @@ Ejemplo: `GET /api/empresas/?q=banco&sector=finanzas&ciudad=bogotá`
 **Respuesta `200`:** una lista de empresas, cada una con los campos que corresponden al rol.
 
 **Errores:** `400` si `sector` o `estado` no son valores válidos.
-
----
-
-### `POST /api/empresas/`
-
-**Quién:** solo estudiante. Un admin recibe `403`.
-
-Registra una empresa. Siempre queda en `por_revision`, sin importar lo que se envíe.
-
-```json
-{
-  "razon_social": "Tecnologías Andinas S.A.S.",
-  "nit": "900123456-7",
-  "sector": "tecnologia",
-  "ciudad": "Bogotá",
-  "descripcion": "Desarrollo de software a la medida"
-}
-```
-
-`descripcion` es opcional.
-
-**Respuesta `201`:** como la empresa queda por revisión, el estudiante solo recibe:
-
-```json
-{
-  "id": 12,
-  "razon_social": "Tecnologías Andinas S.A.S.",
-  "estado": "por_revision"
-}
-```
-
-**Errores:**
-- `400` si algún campo no cumple las reglas de validación.
-- `400` `"Ya existe una empresa con ese NIT"`.
 
 ---
 
@@ -224,7 +189,7 @@ El motivo debe tener entre 5 y 500 caracteres.
 
 **Quién:** solo admin.
 
-Se usa cuando un estudiante registró una empresa que ya existía con otro nombre o con un error. La empresa duplicada pasa a `oculta` y queda apuntando a la real (`redirigida_a`).
+Se usa cuando un estudiante registró una empresa que ya existía con otro nombre o con un error. La empresa duplicada pasa a `oculta`, queda apuntando a la real (`redirigida_a`) y **todas sus prácticas se mueven a la empresa real**. Las dos cosas ocurren juntas: si una falla, no se aplica ninguna.
 
 ```json
 { "destino_id": 3 }
@@ -243,7 +208,7 @@ Se usa cuando un estudiante registró una empresa que ya existía con otro nombr
 - `400` `"Solo se puede redirigir hacia una empresa visible"`.
 - `404` `"La empresa no existe"` o `"La empresa destino no existe"`.
 
-> **Pendiente:** cuando exista el módulo de prácticas, al redirigir se moverán las prácticas y evaluaciones de la empresa duplicada a la empresa destino.
+> **Pendiente:** cuando exista el módulo de evaluaciones, también se moverán las evaluaciones de la empresa duplicada.
 
 ---
 
@@ -286,7 +251,7 @@ No lleva cuerpo.
 |---|---|
 | `400` | Datos inválidos o una regla de negocio no se cumple. Los errores de negocio llegan como `{"detail": "mensaje"}`; los de validación, como `{"campo": ["mensaje"]}` |
 | `401` | No se envió token o el token expiró |
-| `403` | El rol no permite la acción (por ejemplo, un admin intentando crear o un estudiante intentando aprobar) |
+| `403` | El rol no permite la acción (por ejemplo, un estudiante intentando aprobar o editar) |
 | `404` | La empresa no existe, o es una empresa oculta y quien pregunta es estudiante |
 
 ---

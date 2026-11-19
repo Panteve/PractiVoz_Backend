@@ -41,6 +41,14 @@ class PracticaService:
             raise NoEncontradoError("La práctica no existe")
         return practica
 
+    def puede_evaluar(self, practica):
+        if practica.estado != EstadoPractica.ACTIVA or self.repo.tiene_evaluacion(practica):
+            return False
+        if practica.empresa.estado == EstadoEmpresa.OCULTA:
+            return False
+        hasta = min(practica.fecha_fin, self.hoy)
+        return sumar_meses(practica.fecha_inicio, MESES_MINIMOS_PARA_EVALUAR) <= hasta
+
     def cupos(self, estudiante):
         return {"usadas": self.repo.contar_activas(estudiante.id), "maximo": MAX_PRACTICAS_ACTIVAS}
 
