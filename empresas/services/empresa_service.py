@@ -1,4 +1,7 @@
+from django.db import transaction
+
 from common.exceptions import NoEncontradoError, ReglaNegocioError
+from practicas.repositories import PracticaRepository
 from usuarios.models import Rol
 
 from ..models import EstadoEmpresa
@@ -9,8 +12,9 @@ ESTADOS_PARA_ESTUDIANTE = [EstadoEmpresa.VISIBLE, EstadoEmpresa.POR_REVISION]
 
 
 class EmpresaService:
-    def __init__(self, repo=None):
+    def __init__(self, repo=None, practica_repo=None):
         self.repo = repo or EmpresaRepository()
+        self.practica_repo = practica_repo or PracticaRepository()
 
     # --- Consulta ---
 
@@ -28,7 +32,7 @@ class EmpresaService:
             raise NoEncontradoError("La empresa no existe")
         return empresa
 
-    # --- Estudiante ---
+    # --- Estudiante (solo desde PracticaService.declarar) ---
 
     def crear(self, estudiante, **datos):
         if self.repo.existe_nit(datos["nit"]):
@@ -71,8 +75,10 @@ class EmpresaService:
             raise ReglaNegocioError("Solo se puede redirigir hacia una empresa visible")
         empresa.estado = EstadoEmpresa.OCULTA
         empresa.redirigida_a = destino
-        # Cuando exista el CRUD de prácticas, aquí se moverán sus prácticas y evaluaciones al destino
-        return self.repo.guardar(empresa)
+        # Todo o nada: la empresa queda redirigida y sus prácticas pasan a la real
+        with transaction.atomic():
+            self.practica_repo.mover_a_empresa(empresa.id, destino.id)
+            return self.repo.guardar(empresa)
 
     def ocultar(self, empresa_id):
         empresa = self._obtener(empresa_id)

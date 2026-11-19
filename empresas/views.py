@@ -2,10 +2,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from usuarios.permissions import EsAdmin, EsEstudiante
+from usuarios.permissions import EsAdmin
 
 from .serializers import (
-    EmpresaCrearSerializer,
     EmpresaEditarSerializer,
     FiltrosSerializer,
     RechazarSerializer,
@@ -15,12 +14,9 @@ from .serializers import (
 from .services import EmpresaService
 
 
-class EmpresaListCreateView(APIView):
-    def get_permissions(self):
-        # Listar: cualquiera con sesión. Crear: solo estudiantes.
-        if self.request.method == "POST":
-            return [EsEstudiante()]
-        return [IsAuthenticated()]
+class EmpresaListView(APIView):
+    # Las empresas nuevas no se crean aquí: nacen al declarar una práctica (POST /api/practicas/)
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         filtros = FiltrosSerializer(data=request.query_params)
@@ -34,12 +30,6 @@ class EmpresaListCreateView(APIView):
             estado=datos.get("estado"),
         )
         return Response([serializar_empresa(e, request.user) for e in empresas])
-
-    def post(self, request):
-        serializer = EmpresaCrearSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        empresa = EmpresaService().crear(request.user, **serializer.validated_data)
-        return Response(serializar_empresa(empresa, request.user), status=201)
 
 
 class EmpresaDetailView(APIView):
