@@ -9,7 +9,7 @@ class Rol(models.TextChoices):
     ESTUDIANTE = "estudiante", "Estudiante"
     ADMIN = "admin", "Administrador"
 
-
+#Esto esta para que tome el correo como unico y no el username, ademas de que se pueda loguear con el correo y no con el username.
 class UsuarioManager(BaseUserManager):
     use_in_migrations = True
 

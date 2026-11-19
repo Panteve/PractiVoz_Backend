@@ -51,7 +51,7 @@ class MiPerfilView(APIView):
     def patch(self, request):
         serializer = PerfilUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        usuario = UsuarioService().actualizar_perfil(request.user, **serializer.validated_data)
+        usuario = UsuarioService().cambiar_password(request.user, **serializer.validated_data)
         return Response(UsuarioSerializer(usuario).data)
 
 

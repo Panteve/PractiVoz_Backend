@@ -1,28 +1,24 @@
 from common.exceptions import NoEncontradoError, ReglaNegocioError
 
 from ..repositories import UsuarioRepository
+from .generador_alias import generar_alias
 
 
 class UsuarioService:
     def __init__(self, repo=None):
         self.repo = repo or UsuarioRepository()
 
-    def registrar_estudiante(self, email, alias, password):
+    def registrar_estudiante(self, email, password):
         if self.repo.existe_email(email):
             raise ReglaNegocioError("Ese correo ya está registrado")
-        if self.repo.existe_alias(alias):
-            raise ReglaNegocioError("Ese alias ya está en uso")
+
+        alias = generar_alias(self.repo.existe_alias)
         return self.repo.crear_estudiante(email=email, alias=alias, password=password)
 
-    def actualizar_perfil(self, usuario, alias=None, password=None, password_actual=None):
-        if alias is not None:
-            if self.repo.existe_alias(alias, excluir_id=usuario.id):
-                raise ReglaNegocioError("Ese alias ya está en uso")
-            usuario.alias = alias
-        if password is not None:
-            if not usuario.check_password(password_actual or ""):
-                raise ReglaNegocioError("La contraseña actual no es correcta")
-            usuario.set_password(password)
+    def cambiar_password(self, usuario, password, password_actual):
+        if not usuario.check_password(password_actual):
+            raise ReglaNegocioError("La contraseña actual no es correcta")
+        usuario.set_password(password)
         return self.repo.guardar(usuario)
 
     def listar(self):
