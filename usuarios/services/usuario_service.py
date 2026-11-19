@@ -1,6 +1,6 @@
 from common.exceptions import NoEncontradoError, ReglaNegocioError
 
-from .repositories import UsuarioRepository
+from ..repositories import UsuarioRepository
 
 
 class UsuarioService:

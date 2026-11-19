@@ -1,8 +1,8 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import Usuario
-from .validators import validar_alias, validar_correo_institucional, validar_password
+from ..models import Usuario
+from ..validators import validar_alias, validar_correo_institucional, validar_password
 
 
 class RegistroSerializer(serializers.Serializer):

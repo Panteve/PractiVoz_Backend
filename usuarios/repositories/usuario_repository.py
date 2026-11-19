@@ -2,7 +2,7 @@ from django.db import IntegrityError
 
 from common.exceptions import ReglaNegocioError
 
-from .models import Usuario
+from ..models import Usuario
 
 
 class UsuarioRepository:
