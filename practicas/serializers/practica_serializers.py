@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from empresas.serializers import EmpresaCrearSerializer
+from evaluaciones.serializers import EvaluacionAlDeclararSerializer
 from usuarios.models import Rol
 
 from ..models import EstadoPractica, Practica
@@ -16,6 +17,8 @@ class PracticaDeclararSerializer(serializers.Serializer):
     fecha_inicio = serializers.DateField()
     fecha_fin = serializers.DateField()
     cargo = serializers.CharField(required=False, allow_blank=True, default="", validators=[validar_cargo])
+    # Opcional: si la práctica ya cumple el tiempo, se puede evaluar en el mismo paso
+    evaluacion = EvaluacionAlDeclararSerializer(required=False)
 
     def validate(self, datos):
         tiene_id = "empresa_id" in datos
@@ -52,13 +55,19 @@ class EmpresaResumenSerializer(serializers.Serializer):
 class PracticaSerializer(serializers.ModelSerializer):
     empresa = EmpresaResumenSerializer(read_only=True)
     puede_evaluar = serializers.SerializerMethodField()
+    # Indicador de "ya evaluada": id de su evaluación, o null si todavía no tiene
+    evaluacion_id = serializers.SerializerMethodField()
 
     class Meta:
         model = Practica
-        fields = ["id", "empresa", "fecha_inicio", "fecha_fin", "cargo", "estado", "puede_evaluar", "fecha_creacion"]
+        fields = ["id", "empresa", "fecha_inicio", "fecha_fin", "cargo", "estado", "puede_evaluar", "evaluacion_id", "fecha_creacion"]
 
     def get_puede_evaluar(self, practica):
         return self.context["service"].puede_evaluar(practica)
+
+    def get_evaluacion_id(self, practica):
+        evaluacion = getattr(practica, "evaluacion", None)
+        return evaluacion.id if evaluacion else None
 
 
 class PracticaAdminSerializer(PracticaSerializer):

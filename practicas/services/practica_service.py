@@ -110,7 +110,8 @@ class PracticaService:
         self._exigir_activa(practica)
         practica.estado = EstadoPractica.ANULADA
         practica.fecha_anulacion = timezone.now()
-        # Cuando exista Evaluaciones: aquí su evaluación deja de contar y se recalcula el promedio
+        # Si tenía evaluación, deja de contar: los promedios solo cuentan prácticas activas,
+        # y el estudiante ya no puede editarla ni volver a publicarla
         return self.repo.guardar(practica)
 
     # --- Apoyo ---
@@ -120,12 +121,10 @@ class PracticaService:
             raise ReglaNegocioError("La fecha de fin no puede ser anterior a la de inicio")
         if inicio > self.hoy:
             raise ReglaNegocioError("No puedes declarar una práctica que todavía no ha empezado")
-        # Se declara para evaluar de una vez: la práctica ya debe permitir evaluarla
-        if not self._es_evaluable(inicio, fin):
-            raise ReglaNegocioError(
-                f"Solo puedes declarar una práctica que ya terminó o en la que llevas al menos "
-                f"{MESES_MINIMOS_PARA_EVALUAR} meses, para que puedas evaluarla de una vez"
-            )
+
+    def cumple_tiempo(self, practica):
+        """Si ya pasó el tiempo para evaluarla (no mira estado ni evaluación)."""
+        return self._es_evaluable(practica.fecha_inicio, practica.fecha_fin)
 
     def _es_evaluable(self, inicio, fin):
         """La práctica ya terminó, o el estudiante lleva al menos los meses mínimos en ella."""

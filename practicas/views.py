@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from usuarios.models import Rol
+from evaluaciones.services import EvaluacionService
 from usuarios.permissions import EsEstudiante
 
 from .serializers import (
@@ -39,8 +40,16 @@ class PracticaListCreateView(APIView):
     def post(self, request):
         serializer = PracticaDeclararSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        datos = dict(serializer.validated_data)
+        evaluacion = datos.pop("evaluacion", None)
         service = PracticaService()
-        practica = service.declarar(request.user, **serializer.validated_data)
+        if evaluacion is None:
+            practica = service.declarar(request.user, **datos)
+        else:
+            # Todo o nada: si la evaluación no procede, la práctica tampoco se guarda
+            practica = EvaluacionService(practica_service=service).declarar_y_evaluar(
+                request.user, **evaluacion, **datos
+            )
         return Response(serializar_practica(practica, request.user, service), status=201)
 
 

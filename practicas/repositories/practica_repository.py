@@ -5,7 +5,7 @@ from ..models import EstadoPractica, Practica
 
 class PracticaRepository:
     def obtener_por_id(self, practica_id):
-        return Practica.objects.select_related("empresa", "estudiante").filter(pk=practica_id).first()
+        return Practica.objects.select_related("empresa", "estudiante", "evaluacion").filter(pk=practica_id).first()
 
     def contar_activas(self, estudiante_id):
         return Practica.objects.filter(estudiante_id=estudiante_id, estado=EstadoPractica.ACTIVA).count()
@@ -29,14 +29,14 @@ class PracticaRepository:
         get_user_model().objects.select_for_update().get(pk=estudiante_id)
 
     def tiene_evaluacion(self, practica):
-        # Cuando exista la app de evaluaciones, la relación inversa "evaluacion" aparecerá sola
+        # Relación inversa del OneToOne de evaluaciones.Evaluacion
         return hasattr(practica, "evaluacion")
 
     def crear(self, **datos):
         return Practica.objects.create(**datos)
 
     def listar(self, estudiante_id=None, empresa_id=None, estado=None):
-        consulta = Practica.objects.select_related("empresa", "estudiante")
+        consulta = Practica.objects.select_related("empresa", "estudiante", "evaluacion")
         if estudiante_id is not None:
             consulta = consulta.filter(estudiante_id=estudiante_id)
         if empresa_id is not None:
