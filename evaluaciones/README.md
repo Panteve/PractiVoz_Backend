@@ -187,4 +187,4 @@ Respuesta (igual en todas las rutas de evaluación):
   - `puede_evaluar` decide si se puede crear la evaluación.
   - La respuesta de cada práctica trae ahora `evaluacion_id`, que es `null` si no está evaluada.
   - Una práctica evaluada solo deja cambiar el cargo, no las fechas.
-- **Pendiente, perfil y ranking de empresas (EP06):** el puntaje de cada empresa debe calcularse con las evaluaciones `activa` de prácticas `activa`, y mostrarse solo con un mínimo de 3. Los comentarios visibles serán solo los `aprobado` de evaluaciones `activa`.
+- **`empresas`:** el perfil y el ranking (EP06) calculan el puntaje con las evaluaciones `activa` de prácticas `activa`, y muestran los comentarios `aprobado` de esas evaluaciones (ver el README de `empresas`).

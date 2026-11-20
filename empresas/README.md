@@ -12,6 +12,20 @@ Rutas base: **`/api/empresas/`**
 - **Todo pasa por revisión.** Toda empresa nueva entra en estado `por_revision`, aunque el cliente intente mandar otro estado. El admin decide si se publica, se rechaza o es un duplicado de otra.
 - **Privacidad del estudiante.** El modelo guarda quién registró cada empresa (`creada_por`), pero ese dato **nunca se expone en la API**: revelaría dónde hizo la práctica ese estudiante.
 - **Duplicados.** Si un estudiante registra una empresa que ya existía, el admin la "redirige" a la empresa real. La copia queda oculta, apunta a la original y sus prácticas pasan a la empresa real.
+- **Puntaje, perfil y ranking.** Cada empresa visible muestra su puntaje promedio, su puntaje por criterio y sus comentarios aprobados, y hay un ranking por puntaje. El puntaje se calcula al consultar, a partir de las evaluaciones del módulo `evaluaciones`: no se guarda ni se edita.
+
+### Puntaje de una empresa
+
+| Regla | Detalle |
+|---|---|
+| Qué cuenta | Evaluaciones `activa` de prácticas `activa`. No cuentan las retiradas ni las ocultas, ni las de prácticas anuladas |
+| Puntaje general | Promedio del `puntaje_total` de esas evaluaciones, con 2 decimales |
+| Puntaje por criterio | Promedio de cada criterio **activo** en esas evaluaciones. Un criterio desactivado deja de mostrarse |
+| Mínimo | Con menos de 3 evaluaciones (`MIN_EVALUACIONES_PARA_PUNTAJE`, provisional) el puntaje es `null` y no hay puntaje por criterio. `total_evaluaciones` sí se muestra, para el mensaje "faltan N evaluaciones" |
+| Comentarios | Solo los `aprobado` de las evaluaciones que cuentan. Se muestran aunque no se alcance el mínimo |
+| Anonimato | Cada comentario trae solo `id`, `texto`, `puntaje_total` y `fecha`: nada del autor, ni las fechas de la práctica ni el cargo |
+| Por revisión | Solo muestra el nombre: sin puntaje ni comentarios |
+| Duplicados | Al redirigir una empresa, sus prácticas y evaluaciones pasan a la empresa real y suman a su puntaje |
 
 ### Modelo `Empresa`
 
@@ -71,7 +85,9 @@ Rutas base: **`/api/empresas/`**
 | Empresa `por_revision` | Solo `id`, `razon_social` y `estado` | La ve completa |
 | Empresa `visible` | Datos públicos | Datos públicos más los campos de administración |
 
-**Datos públicos:** `id`, `razon_social`, `nit`, `sector`, `sector_nombre` (el nombre legible, como "Tecnología"), `ciudad`, `descripcion` y `estado`.
+**Datos públicos:** `id`, `razon_social`, `nit`, `sector`, `sector_nombre` (el nombre legible, como "Tecnología"), `ciudad`, `descripcion`, `estado`, `puntaje` y `total_evaluaciones`. El detalle agrega el perfil (ver `GET /api/empresas/<id>/`).
+
+Las respuestas de las acciones del admin (aprobar, rechazar, redirigir, ocultar, mostrar y editar) no traen `puntaje` ni `total_evaluaciones`.
 
 **Campos de administración:** `redirigida_a`, `motivo_rechazo` y `fecha_creacion`.
 
@@ -83,8 +99,9 @@ Todos los endpoints exigen sesión (`Authorization: Bearer <access>`).
 
 | Método | Ruta | Quién puede usarlo | Qué hace |
 |---|---|---|---|
-| GET | `` (raíz) | Estudiante y admin | Lista empresas, con filtros |
-| GET | `<id>/` | Estudiante y admin | Muestra el detalle de una empresa |
+| GET | `` (raíz) | Estudiante y admin | Lista empresas, con filtros y su puntaje |
+| GET | `ranking/` | Estudiante y admin | Empresas visibles con al menos 3 evaluaciones, de mayor a menor puntaje |
+| GET | `<id>/` | Estudiante y admin | Perfil de una empresa: datos, puntaje, puntaje por criterio y comentarios aprobados |
 | PATCH | `<id>/` | Admin | Edita los datos de una empresa |
 | POST | `<id>/aprobar/` | Admin | Publica una empresa por revisión |
 | POST | `<id>/rechazar/` | Admin | Rechaza una empresa por revisión |
@@ -113,9 +130,40 @@ Lista las empresas ordenadas por razón social. Lo que aparece depende del rol (
 
 Ejemplo: `GET /api/empresas/?q=banco&sector=finanzas&ciudad=bogotá`
 
-**Respuesta `200`:** una lista de empresas, cada una con los campos que corresponden al rol.
+**Respuesta `200`:** una lista de empresas, cada una con los campos que corresponden al rol. Las visibles traen `puntaje` (`null` si tienen menos de 3 evaluaciones) y `total_evaluaciones`.
 
 **Errores:** `400` si `sector` o `estado` no son valores válidos.
+
+---
+
+### `GET /api/empresas/ranking/`
+
+**Quién:** estudiante y admin.
+
+Empresas `visible` con al menos 3 evaluaciones, ordenadas por puntaje (2 decimales) de mayor a menor. **Desempate:** primero la que tiene más evaluaciones y, si siguen iguales, por razón social. El desempate estaba pendiente en el contexto del proyecto; esta es una propuesta.
+
+**Filtros opcionales:**
+
+| Parámetro | Qué hace |
+|---|---|
+| `sector` | Solo un sector, por ejemplo `tecnologia` |
+| `ciudad` | Solo una ciudad, sin importar mayúsculas ni tildes |
+| `limite` | Cuántas empresas devolver, de 1 a 100. Por defecto 20 |
+
+Ejemplo, para un ranking corto en el inicio: `GET /api/empresas/ranking/?limite=5`
+
+**Respuesta `200`:**
+
+```json
+{
+  "ranking": [
+    {"posicion": 1, "id": 4, "razon_social": "...", "sector": "tecnologia", "sector_nombre": "Tecnología", "ciudad": "Bogotá", "estado": "visible", "puntaje": 4.25, "total_evaluaciones": 8, "...": "..."}
+  ],
+  "minimo_evaluaciones": 3
+}
+```
+
+**Errores:** `400` si `sector` o `limite` no son válidos.
 
 ---
 
@@ -123,7 +171,26 @@ Ejemplo: `GET /api/empresas/?q=banco&sector=finanzas&ciudad=bogotá`
 
 **Quién:** estudiante y admin.
 
-Muestra una empresa con los campos que corresponden al rol y al estado.
+Perfil de la empresa: sus datos, según el rol y el estado, más:
+
+| Campo | Descripción |
+|---|---|
+| `puntaje` | Promedio general, o `null` si no alcanza el mínimo |
+| `total_evaluaciones` | Cuántas evaluaciones cuentan |
+| `minimo_evaluaciones` | El mínimo para mostrar el puntaje (3) |
+| `puntajes_por_criterio` | `[{"criterio_id", "nombre", "puntaje"}]`. Vacío si no alcanza el mínimo |
+| `comentarios` | `[{"id", "texto", "puntaje_total", "fecha"}]`, los más recientes primero |
+
+Una empresa `por_revision` le muestra al estudiante solo `id`, `razon_social` y `estado`, sin perfil. El admin siempre ve el perfil completo.
+
+```json
+{
+  "id": 4, "razon_social": "...", "estado": "visible", "puntaje": 4.25, "total_evaluaciones": 8,
+  "minimo_evaluaciones": 3,
+  "puntajes_por_criterio": [{"criterio_id": 1, "nombre": "Carga horaria", "puntaje": 3.88}],
+  "comentarios": [{"id": 12, "texto": "...", "puntaje_total": 4.6, "fecha": "2026-11-20T15:27:05Z"}]
+}
+```
 
 **Errores:** `404` `"La empresa no existe"`. Es la misma respuesta cuando un estudiante pide una empresa oculta.
 
