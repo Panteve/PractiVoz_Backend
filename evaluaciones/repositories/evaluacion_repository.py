@@ -1,6 +1,8 @@
-from django.db.models import Prefetch
+from django.db.models import Avg, Count, Prefetch
 
-from ..models import Evaluacion, PuntajeCriterio
+from practicas.models import EstadoPractica
+
+from ..models import EstadoComentario, EstadoEvaluacion, Evaluacion, PuntajeCriterio
 
 
 class EvaluacionRepository:
@@ -23,6 +25,35 @@ class EvaluacionRepository:
         if estado_comentario:
             consulta = consulta.filter(estado_comentario=estado_comentario)
         return consulta
+
+    # --- Lo público de una empresa (perfil) ---
+
+    def _publicadas(self, empresa_id):
+        # Mismo criterio que el puntaje general: evaluación activa de una práctica activa
+        return Evaluacion.objects.filter(
+            practica__empresa_id=empresa_id,
+            practica__estado=EstadoPractica.ACTIVA,
+            estado=EstadoEvaluacion.ACTIVA,
+        )
+
+    def promedios_por_criterio(self, empresa_id):
+        """Promedio de cada criterio activo entre las evaluaciones publicadas de la empresa."""
+        return (
+            PuntajeCriterio.objects.filter(
+                evaluacion__in=self._publicadas(empresa_id), criterio__activo=True
+            )
+            .values("criterio_id", "criterio__nombre")
+            .annotate(promedio=Avg("puntaje"), total=Count("id"))
+            .order_by("criterio_id")
+        )
+
+    def comentarios_aprobados(self, empresa_id):
+        return (
+            self._publicadas(empresa_id)
+            .filter(estado_comentario=EstadoComentario.APROBADO)
+            .order_by("-fecha_actualizacion")
+            .values("id", "comentario", "puntaje_total", "fecha_creacion")
+        )
 
     def crear(self, practica, puntaje_total, puntajes, comentario, estado_comentario):
         evaluacion = Evaluacion.objects.create(
