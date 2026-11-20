@@ -46,8 +46,7 @@ class PracticaService:
             return False
         if practica.empresa.estado == EstadoEmpresa.OCULTA:
             return False
-        hasta = min(practica.fecha_fin, self.hoy)
-        return sumar_meses(practica.fecha_inicio, MESES_MINIMOS_PARA_EVALUAR) <= hasta
+        return self._es_evaluable(practica.fecha_inicio, practica.fecha_fin)
 
     def cupos(self, estudiante):
         return {"usadas": self.repo.contar_activas(estudiante.id), "maximo": MAX_PRACTICAS_ACTIVAS}
@@ -121,6 +120,18 @@ class PracticaService:
             raise ReglaNegocioError("La fecha de fin no puede ser anterior a la de inicio")
         if inicio > self.hoy:
             raise ReglaNegocioError("No puedes declarar una práctica que todavía no ha empezado")
+        # Se declara para evaluar de una vez: la práctica ya debe permitir evaluarla
+        if not self._es_evaluable(inicio, fin):
+            raise ReglaNegocioError(
+                f"Solo puedes declarar una práctica que ya terminó o en la que llevas al menos "
+                f"{MESES_MINIMOS_PARA_EVALUAR} meses, para que puedas evaluarla de una vez"
+            )
+
+    def _es_evaluable(self, inicio, fin):
+        """La práctica ya terminó, o el estudiante lleva al menos los meses mínimos en ella."""
+        ya_termino = fin <= self.hoy
+        cumplio_meses = sumar_meses(inicio, MESES_MINIMOS_PARA_EVALUAR) <= self.hoy
+        return ya_termino or cumplio_meses
 
     def _empresa_disponible(self, empresa_id):
         empresa = self.empresa_repo.obtener_por_id(empresa_id)

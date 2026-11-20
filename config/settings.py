@@ -39,6 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Lookups propios de PostgreSQL, como __unaccent (búsquedas sin tildes)
+    'django.contrib.postgres',
     "rest_framework",
     "corsheaders",
     "rest_framework_simplejwt.token_blacklist",

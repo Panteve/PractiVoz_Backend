@@ -26,12 +26,14 @@ class EmpresaRepository:
         consulta = Empresa.objects.all()
         if estados is not None:
             consulta = consulta.filter(estado__in=estados)
+        # unaccent: sin importar tildes ni mayúsculas ("logistica" encuentra "Logística",
+        # "bogota" encuentra "Bogotá"). Requiere la migración empresas.0002_unaccent.
         if texto:
-            consulta = consulta.filter(razon_social__icontains=texto)
+            consulta = consulta.filter(razon_social__unaccent__icontains=texto)
         if sector:
             consulta = consulta.filter(sector=sector)
         if ciudad:
-            consulta = consulta.filter(ciudad__iexact=ciudad)
+            consulta = consulta.filter(ciudad__unaccent__iexact=ciudad)
         return consulta
 
     def guardar(self, empresa):

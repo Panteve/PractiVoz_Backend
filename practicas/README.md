@@ -1,6 +1,6 @@
 # Módulo `practicas`
 
-Gestiona las prácticas que declaran los estudiantes: en qué empresa la hicieron, en qué fechas y con qué cargo. Una práctica es lo que, más adelante, le dará derecho al estudiante a evaluar esa empresa.
+Gestiona las prácticas que declaran los estudiantes: en qué empresa la hicieron, en qué fechas y con qué cargo. Una práctica es lo que le da derecho al estudiante a evaluar esa empresa: se declara y se evalúa en el mismo momento.
 
 Rutas base: **`/api/practicas/`**
 
@@ -9,6 +9,7 @@ Rutas base: **`/api/practicas/`**
 ## Qué hace el módulo
 
 - **El estudiante declara sus prácticas.** Indica la empresa, la fecha de inicio, la fecha de fin y, si quiere, el cargo.
+- **Declarar para evaluar de una vez.** Solo se puede declarar una práctica que **ya terminó** o en la que el estudiante **lleva al menos 2 meses**. Una práctica que apenas empezó no se declara todavía: así, apenas la declara, puede evaluarla.
 - **Es la puerta de entrada de las empresas nuevas.** Si la empresa no existe en la plataforma, el estudiante la registra en la misma petición en que declara la práctica. La empresa queda `por_revision` (ver el módulo `empresas`). No hay otra forma de crear empresas por la API.
 - **Todo o nada.** Si la práctica no se puede crear (por ejemplo, porque las fechas se cruzan), la empresa nueva tampoco se guarda.
 - **Máximo 3 prácticas activas por estudiante.** Para declarar una cuarta, primero hay que anular otra.
@@ -35,6 +36,7 @@ Rutas base: **`/api/practicas/`**
 |---|---|
 | Fechas coherentes | La fecha de fin no puede ser anterior a la de inicio. La base de datos también lo impide |
 | Práctica ya empezada | La fecha de inicio no puede ser futura. La de fin sí puede serlo (práctica en curso) |
+| Lista para evaluar | La práctica ya terminó (`fecha_fin` hoy o antes) o lleva al menos 2 meses (`MESES_MINIMOS_PARA_EVALUAR`). Se exige al declarar y al cambiar las fechas |
 | Límite de activas | Máximo 3 prácticas `activa` por estudiante |
 | Sin solapamiento | Las fechas no pueden cruzarse con otra práctica `activa` del mismo estudiante. Compartir un día también cuenta como cruce |
 | Empresa disponible | Se puede declarar en empresas `visible` o `por_revision`, pero no en empresas `oculta` |
@@ -165,6 +167,7 @@ Declara una práctica. Hay que enviar **una de dos opciones** para la empresa, n
 - `400` si alguna fecha, el cargo o los datos de la empresa nueva no son válidos.
 - `400` `"La fecha de fin no puede ser anterior a la de inicio"`.
 - `400` `"No puedes declarar una práctica que todavía no ha empezado"`.
+- `400` `"Solo puedes declarar una práctica que ya terminó o en la que llevas al menos 2 meses, para que puedas evaluarla de una vez"`.
 - `400` `"Ya tienes 3 prácticas activas; anula una para declarar otra"`.
 - `400` `"Las fechas se cruzan con otra de tus prácticas activas"`.
 - `400` `"Esa empresa no está disponible"`, si la empresa está oculta.
@@ -203,6 +206,7 @@ Las fechas nuevas pasan por las mismas reglas que al declarar (orden, inicio no 
 - `400` `"La práctica ya tiene una evaluación: solo puedes cambiar el cargo"`.
 - `400` `"La fecha de fin no puede ser anterior a la de inicio"`.
 - `400` `"No puedes declarar una práctica que todavía no ha empezado"`.
+- `400` `"Solo puedes declarar una práctica que ya terminó o en la que llevas al menos 2 meses, para que puedas evaluarla de una vez"`.
 - `400` `"Las fechas se cruzan con otra de tus prácticas activas"`.
 - `404` `"La práctica no existe"`.
 
@@ -234,20 +238,24 @@ No lleva cuerpo.
 
 ### Cuándo `puede_evaluar` es `true`
 
-Se cumplen las tres condiciones:
+Se cumplen todas las condiciones:
 
 1. La práctica está `activa`.
 2. Todavía no tiene una evaluación (una evaluación por práctica).
-3. El estudiante ya cumplió **2 meses** de práctica (`MESES_MINIMOS_PARA_EVALUAR`). Los meses se cuentan desde `fecha_inicio` hasta hoy, sin pasar de `fecha_fin`.
+3. La empresa no está `oculta`.
+4. La práctica **ya terminó** o el estudiante **lleva al menos 2 meses** en ella (`MESES_MINIMOS_PARA_EVALUAR`, contados desde `fecha_inicio`).
 
-Ejemplos:
+Como la condición 4 se exige al declarar, toda práctica recién declarada sale con `puede_evaluar: true`. Deja de serlo cuando se evalúa, se anula o la empresa se oculta.
 
-| Práctica | Hoy | `puede_evaluar` |
+Ejemplos (hoy es 19 nov 2026):
+
+| Práctica | ¿Se puede declarar? | Por qué |
 |---|---|---|
-| 1 ene – 30 jun | 1 mar | `true` (justo 2 meses) |
-| 1 ene – 30 jun | 28 feb | `false` (le falta un día) |
-| 1 ene – 15 feb | un año después | `false` (la práctica duró menos de 2 meses) |
-| 31 dic – 1 may | 28 feb | `true` (si el día no existe en el mes, se usa el último) |
+| 19 oct 2026 – 31 mar 2027 | No | En curso y lleva solo 1 mes |
+| 19 sep 2026 – 31 mar 2027 | Sí | En curso, pero ya lleva justo 2 meses |
+| 1 feb – 15 mar 2026 | Sí | Duró 6 semanas, pero ya terminó |
+| 1 nov – 19 nov 2026 | Sí | Termina hoy |
+| 31 dic 2025 – … | Desde el 28 feb 2026 | Si el día no existe en el mes, se usa el último |
 
 ---
 
