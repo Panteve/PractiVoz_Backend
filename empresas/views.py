@@ -2,16 +2,19 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from usuarios.models import Rol
 from usuarios.permissions import EsAdmin
 
 from .serializers import (
     EmpresaEditarSerializer,
+    FiltrosRankingSerializer,
     FiltrosSerializer,
     RechazarSerializer,
     RedirigirSerializer,
     serializar_empresa,
 )
-from .services import EmpresaService
+from .models import EstadoEmpresa
+from .services import MIN_EVALUACIONES_PARA_PUNTAJE, EmpresaService
 
 
 class EmpresaListView(APIView):
@@ -32,6 +35,24 @@ class EmpresaListView(APIView):
         return Response([serializar_empresa(e, request.user) for e in empresas])
 
 
+class EmpresaRankingView(APIView):
+    # Empresas visibles con al menos el mínimo de evaluaciones, de mayor a menor puntaje
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        filtros = FiltrosRankingSerializer(data=request.query_params)
+        filtros.is_valid(raise_exception=True)
+        datos = filtros.validated_data
+        empresas = EmpresaService().ranking(
+            sector=datos.get("sector"), ciudad=datos.get("ciudad"), limite=datos["limite"]
+        )
+        ranking = [
+            {"posicion": posicion, **serializar_empresa(empresa, request.user)}
+            for posicion, empresa in enumerate(empresas, start=1)
+        ]
+        return Response({"ranking": ranking, "minimo_evaluaciones": MIN_EVALUACIONES_PARA_PUNTAJE})
+
+
 class EmpresaDetailView(APIView):
     def get_permissions(self):
         if self.request.method == "PATCH":
@@ -39,8 +60,13 @@ class EmpresaDetailView(APIView):
         return [IsAuthenticated()]
 
     def get(self, request, empresa_id):
-        empresa = EmpresaService().obtener(request.user, empresa_id)
-        return Response(serializar_empresa(empresa, request.user))
+        service = EmpresaService()
+        empresa = service.obtener(request.user, empresa_id)
+        datos = serializar_empresa(empresa, request.user)
+        # Perfil: una empresa por revisión solo muestra su nombre (salvo para el admin)
+        if request.user.rol == Rol.ADMIN or empresa.estado != EstadoEmpresa.POR_REVISION:
+            datos.update(service.perfil(empresa))
+        return Response(datos)
 
     def patch(self, request, empresa_id):
         serializer = EmpresaEditarSerializer(data=request.data)

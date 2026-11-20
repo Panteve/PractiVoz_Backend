@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("", views.EmpresaListView.as_view(), name="empresas-getAll"),
+    path("ranking/", views.EmpresaRankingView.as_view(), name="empresas-ranking-getAll"),
     path("<int:empresa_id>/", views.EmpresaDetailView.as_view(), name="empresas-getOne-update"),
     path("<int:empresa_id>/aprobar/", views.EmpresaAprobarView.as_view(), name="empresas-aprobar"),
     path("<int:empresa_id>/rechazar/", views.EmpresaRechazarView.as_view(), name="empresas-rechazar"),
