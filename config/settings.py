@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "empresas",
     "practicas",
     "evaluaciones",
+    "auditoria",
 ]
 
 MIDDLEWARE = [
