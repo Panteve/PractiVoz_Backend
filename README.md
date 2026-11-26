@@ -528,4 +528,4 @@ Proyecto Final de Pruebas de Software, Uniempresarial.
 
 | Integrante | Rol |
 |---|---|
-| _Nombre_ | _Por definir_ |
+| Diego Rojas | _Por definir_ |
