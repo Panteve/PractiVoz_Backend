@@ -54,3 +54,4 @@ drf_example
 node_modules/
 .env
 .claude/
+Claude_outputs/

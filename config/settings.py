@@ -88,6 +88,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     "default": env.db("DATABASE_URL"),
 }
+if env.bool("TEST", default=False):
+    DATABASES["default"] = env.db("DATABASE_URL_TEST")
+    
 if env.bool("DB_POOLED", default=False):
     DATABASES["default"]["CONN_MAX_AGE"] = 0
     DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
