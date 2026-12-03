@@ -165,5 +165,8 @@ SIMPLE_JWT = {
 
 AUTH_USER_MODEL = "usuarios.Usuario"
 
-# --- CORS (Angular en desarrollo) ---
-CORS_ALLOWED_ORIGINS = ["http://localhost:4200"]
+# --- CORS ---
+# Orígenes (dominios del frontend) que pueden llamar a la API desde el navegador.
+# En Vercel se define CORS_ALLOWED_ORIGINS con el dominio del frontend publicado, separado por comas
+# y sin "/" al final. Sin la variable, solo se permite el Angular local.
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:4200"])
