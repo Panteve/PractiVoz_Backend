@@ -79,7 +79,7 @@ class PracticaService:
                 cargo=cargo,
             )
 
-    def editar(self, estudiante, practica_id, **datos):
+    def editar(self, estudiante, practica_id, **datos): #edición de la práctica por parte del estudiante
         practica = self._propia(estudiante, practica_id)
         self._exigir_activa(practica)
 
