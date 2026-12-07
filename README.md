@@ -1,10 +1,16 @@
-# Practivoz
+# Practivoz · Backend
 
 Plataforma web, independiente de la administración de la universidad, donde los estudiantes de Uniempresarial califican las empresas en las que hicieron sus prácticas. Los próximos estudiantes saben qué esperar, y se hace visible qué empresas ofrecen buenas o malas condiciones.
 
-> **Aviso:** Practivoz es un proyecto académico (Proyecto Final de Pruebas de Software, Uniempresarial). **No es una plataforma oficial de la universidad.** Todos los datos de demostración (empresas, evaluaciones, usuarios) son ficticios.
+> **Aviso:** Practivoz es un proyecto académico (Proyecto Final de Pruebas de Software, Uniempresarial). **No es una plataforma oficial de la universidad.** Los datos de demostración (empresas, evaluaciones, usuarios) son ficticios.
 
 > **Repositorio del backend.** Este repositorio contiene **solo el backend** (Django REST). El frontend (Angular) vive en su propio repositorio: `https://github.com/Panteve/PractiVoz_Frontend`. Practivoz **no es un monorepo**.
+
+| Entorno | URL |
+|---|---|
+| API en producción | https://practi-voz-backend.vercel.app/api/ |
+| Frontend en producción | https://practi-voz-frontend.vercel.app |
+| API local | http://127.0.0.1:8000/api/ |
 
 ---
 
@@ -16,11 +22,13 @@ Plataforma web, independiente de la administración de la universidad, donde los
 4. [Estructura del repositorio](#4-estructura-del-repositorio)
 5. [Instalación paso a paso](#5-instalación-paso-a-paso)
 6. [Probar la API](#6-probar-la-api)
-7. [Endpoints disponibles](#7-endpoints-disponibles)
-8. [Pruebas](#8-pruebas)
-9. [Flujo de trabajo del equipo](#9-flujo-de-trabajo-del-equipo)
-10. [Problemas comunes](#10-problemas-comunes)
-11. [Estado del proyecto](#11-estado-del-proyecto)
+7. [Endpoints](#7-endpoints)
+8. [Datos de demostración](#8-datos-de-demostración)
+9. [Pruebas](#9-pruebas)
+10. [Despliegue](#10-despliegue)
+11. [Flujo de trabajo del equipo](#11-flujo-de-trabajo-del-equipo)
+12. [Problemas comunes](#12-problemas-comunes)
+13. [Estado del proyecto](#13-estado-del-proyecto)
 
 ---
 
@@ -28,43 +36,52 @@ Plataforma web, independiente de la administración de la universidad, donde los
 
 **Eje de impacto social:** bienestar laboral (condiciones de los practicantes).
 
-### Roles del MVP
+### Roles
 
 | Rol | Qué hace |
 |---|---|
-| **Estudiante** | Se registra con correo institucional, declara su práctica (y crea la empresa si no existe), evalúa la empresa y comenta |
-| **Admin** | Revisa las empresas creadas por estudiantes, gestiona criterios, modera comentarios y decide qué se publica |
+| **Estudiante** | Se registra con correo institucional, declara sus prácticas (y registra la empresa si no existe), evalúa la empresa y comenta |
+| **Admin** | Revisa las empresas nuevas, gestiona criterios, modera comentarios, suspende cuentas y, con motivo, consulta el autor de una evaluación |
 
-No hay rol ni usuarios de empresa en el MVP. Las empresas son registros creados por estudiantes y revisados por el admin.
+No hay rol ni usuarios de empresa. Las empresas son registros creados por estudiantes y revisados por el admin.
 
-### Los 6 CRUD (todos con borrado lógico)
+### Los 6 CRUD (con borrado lógico)
 
-1. Usuarios (con roles y login)
-2. Empresas
-3. Prácticas declaradas
-4. Evaluaciones
-5. Criterios de evaluación
-6. Comentarios (con moderación)
+| CRUD | App | Borrado lógico |
+|---|---|---|
+| Usuarios (roles y login) | `usuarios` | Suspender cuenta |
+| Empresas | `empresas` | Ocultar |
+| Prácticas declaradas | `practicas` | Anular |
+| Evaluaciones | `evaluaciones` | Retirar (estudiante) / ocultar (admin) |
+| Criterios de evaluación | `evaluaciones` | Desactivar |
+| Comentarios (con moderación) | `evaluaciones` | Retirar / rechazar / ocultar |
 
-### Reglas de negocio principales
+Además, `auditoria` guarda cada consulta de autor que hace el admin. Ese registro es de solo lectura: no se edita ni se borra.
 
-- Máximo de **3 prácticas declaradas activas** por estudiante.
-- Mínimo de **2 meses** de práctica cumplidos para poder evaluar.
-- **Una evaluación por práctica** declarada.
-- Puntaje ponderado por criterios (carga horaria, aprendizaje, acompañamiento, trato, condiciones), con pesos configurables por el admin que deben sumar 100 %.
-- El puntaje de una empresa solo se publica con un mínimo de evaluaciones (provisional: 3).
-- Estados de la empresa: **por revisión**, **visible** y **oculta**.
-- Los comentarios pasan por moderación del admin antes de verse.
+### Reglas de negocio
+
+**Prácticas**
+- Máximo **3 prácticas activas** por estudiante, sin fechas que se crucen.
+- La fecha de fin no puede ser anterior a la de inicio, y no se declara una práctica que no ha empezado.
+- Si la empresa no existe, el estudiante la registra al declarar y queda **por revisión**.
+
+**Evaluaciones**
+- Se puede evaluar cuando la práctica **terminó o lleva al menos 2 meses**.
+- Se puede declarar y evaluar en el mismo paso si ya cumple el tiempo (todo o nada).
+- **Una evaluación por práctica.** Se puede editar, retirar y volver a publicar.
+- Cada criterio se puntúa de 1 a 5. El total es el promedio ponderado por los pesos de los criterios activos, que deben sumar 100.
+- El comentario es opcional (máximo 1000 caracteres) y queda **pendiente** hasta que el admin lo aprueba. Si se edita, vuelve a revisión.
+
+**Empresas y ranking**
+- Estados: **por revisión**, **visible** y **oculta**. Una duplicada se redirige a la real y sus prácticas pasan a esa empresa.
+- El puntaje de una empresa solo se publica con **3 evaluaciones o más**. Solo cuentan las evaluaciones activas de prácticas activas.
+- El ranking ordena por puntaje (redondeado a 1 decimal), luego por número de evaluaciones y luego por nombre.
 
 ### Anonimato
 
-La plataforma es anónima **hacia afuera**: el público y los demás usuarios nunca ven quién escribió una evaluación o comentario. Internamente el sistema guarda el autor y solo el admin puede consultarlo, con registro de auditoría de cada consulta.
+La plataforma es anónima **hacia afuera**: el público y los demás usuarios nunca ven quién escribió una evaluación o comentario. Cada cuenta tiene un **alias** que asigna el sistema. Internamente se guarda el autor y solo el admin puede consultarlo, dando un motivo; cada consulta queda en `auditoria`.
 
 El registro exige un correo `@uniempresarial.edu.co`, pero **solo se valida el formato**: no se comprueba que la persona sea la dueña del correo.
-
-### Alcance de la primera versión
-
-Aplicación web responsive (computador y celular). No incluye app móvil independiente ni integración con los sistemas de la universidad.
 
 ---
 
@@ -72,12 +89,13 @@ Aplicación web responsive (computador y celular). No incluye app móvil indepen
 
 | Parte | Tecnología |
 |---|---|
-| Backend | Python, Django, Django REST Framework |
-| Autenticación | JWT (`djangorestframework-simplejwt`) |
-| Base de datos | PostgreSQL |
-| Frontend | Angular con un framework de CSS (en un repositorio aparte) |
-| Pruebas | Pruebas unitarias y de API (Django), Selenium (funcionales), pruebas de desempeño |
-| Control de versiones | Git y GitHub |
+| Backend | Python, Django 6, Django REST Framework |
+| Autenticación | JWT (`djangorestframework-simplejwt`) con lista negra para el logout |
+| Base de datos | PostgreSQL en Neon (rama de producción y rama de pruebas) |
+| Configuración | `django-environ` (variables en `.env`) |
+| CORS | `django-cors-headers` |
+| Despliegue | Vercel |
+| Frontend | Angular 21 + Tailwind 4 (repositorio aparte) |
 
 ---
 
@@ -89,67 +107,73 @@ El backend se organiza **en capas**. Cada capa tiene una única responsabilidad 
 Petición HTTP
    │
    ▼
- urls.py        → ¿qué vista atiende esta ruta?
+ urls.py         → ¿qué vista atiende esta ruta?
    │
    ▼
- views.py       → APIView: recibe la petición, delega y responde (sin reglas de negocio)
+ views.py        → APIView: permisos, delega y responde (sin reglas de negocio)
    │
    ▼
- serializers.py → valida el formato de los datos (regex, tipos, campos)
+ serializers/    → valida el formato de los datos (regex, tipos, campos)
    │
    ▼
- services.py    → reglas de negocio (máximos, estados, cálculos)
+ services/       → reglas de negocio (máximos, estados, cálculos)
    │
    ▼
- repositories.py→ único lugar que toca la base de datos (ORM) y aplica el borrado lógico
+ repositories/   → único lugar que toca la base de datos (ORM) y aplica el borrado lógico
    │
    ▼
- models.py      → tablas en PostgreSQL
+ models.py       → tablas en PostgreSQL
 ```
 
 Reglas del equipo:
 
 - Las vistas **no** contienen reglas de negocio ni consultas al ORM.
 - Solo los **repositories** usan `Modelo.objects...`.
-- Los **services** reciben el repository por constructor (`repo=None`) para poder probarlos con un repositorio falso, sin base de datos.
+- Los **services** reciben sus dependencias por constructor (`repo=None`) para poder probarlos con un repositorio falso, sin base de datos.
 - Una app que necesita datos de otra usa el **service** de esa app, nunca su repository ni su modelo directamente.
-- Los services lanzan errores de negocio (`ReglaNegocioError`, `NoAutorizadoError`, `NoEncontradoError`) y `common/handlers.py` los traduce a respuestas HTTP (400, 403, 404).
+- Los services lanzan errores de negocio (`ReglaNegocioError`, `NoAutorizadoError`, `NoEncontradoError`). `common/handlers.py` los traduce a respuestas HTTP (400, 403, 404) con el formato `{"detail": "mensaje"}`.
 - **La identidad sale siempre de `request.user`** (del token). Nunca se confía en un id de usuario que llegue en el cuerpo, la URL o los parámetros.
 - Los datos con dueño se consultan siempre por id **y** por dueño a la vez. Si el recurso es de otra persona, se responde 404, no 403.
+- Las operaciones que tocan varias tablas van en `transaction.atomic()` (declarar y evaluar, redirigir una empresa, consultar autor y registrar la auditoría).
+- Cada ruta tiene `name=` con el patrón `recurso-acción`, por ejemplo `practicas-getAll-create`.
 
 ---
 
 ## 4. Estructura del repositorio
 
-Este repositorio es el **backend**. La raíz del repositorio es la raíz del proyecto Django (ahí está `manage.py`):
+La raíz del repositorio es la raíz del proyecto Django (ahí está `manage.py`). Todas las apps siguen la misma forma:
 
 ```
 PractiVoz_Backend/
-├── README.md
-├── .gitignore
 ├── manage.py
 ├── requirements.txt
-├── .env.example
-├── config/               # configuración global del proyecto Django
-│   ├── settings.py
-│   └── urls.py
-├── common/               # código compartido por todas las apps (no es una app)
-│   ├── exceptions.py
-│   └── handlers.py
-└── usuarios/             # app de cuentas, login y roles
-    ├── models.py
-    ├── validators.py
-    ├── serializers.py
-    ├── repositories.py
-    ├── services.py
-    ├── permissions.py
-    ├── views.py
-    ├── urls.py
-    ├── migrations/
-    └── tests/
+├── .env.example              # plantilla de variables de entorno
+├── config/                   # configuración global
+│   ├── settings.py           # apps, base de datos, JWT, CORS
+│   └── urls.py               # /api/<app>/
+├── common/                   # compartido por todas las apps (no es una app)
+│   ├── exceptions.py         # ReglaNegocioError, NoAutorizadoError, NoEncontradoError
+│   └── handlers.py           # convierte esos errores en respuestas HTTP
+│
+├── usuarios/                 # cuentas, login con JWT, roles y alias
+│   ├── models.py
+│   ├── permissions.py        # EsAdmin, EsEstudiante
+│   ├── validators/           # correo institucional, alias, contraseña
+│   ├── serializers/
+│   ├── services/             # usuario_service.py, generador_alias.py
+│   ├── repositories/
+│   ├── management/commands/
+│   │   └── cargar_demo.py    # datos de demostración
+│   ├── views.py · urls.py
+│   ├── migrations/ · tests/
+│   └── README.md
+├── empresas/                 # empresas, revisión, perfil con puntajes y ranking
+├── practicas/                # prácticas declaradas y regla de tiempo para evaluar
+├── evaluaciones/             # criterios, evaluaciones y moderación de comentarios
+└── auditoria/                # registro de solo lectura de las consultas de autor
 ```
 
-El frontend (Angular) está en un repositorio separado y consume esta API por HTTP.
+`empresas`, `practicas`, `evaluaciones` y `auditoria` tienen las mismas carpetas que `usuarios` (`validators/`, `serializers/`, `services/`, `repositories/`, `views.py`, `urls.py`, `migrations/`). Cada app tiene su propio `README.md` con el detalle de sus reglas.
 
 ---
 
@@ -157,131 +181,71 @@ El frontend (Angular) está en un repositorio separado y consume esta API por HT
 
 ### 5.1 Requisitos previos
 
-Instala esto antes de empezar:
-
 - **Git**
-- **Python 3.10 o superior** (verifica con `python --version`; en Linux y Mac puede ser `python3`)
-- **PostgreSQL** (con `psql` disponible en la terminal)
+- **Python 3.12 o superior** (Django 6 lo exige). Verifica con `python --version`; en Linux y Mac puede ser `python3`.
+- Acceso a la base de datos del equipo (las URLs de Neon van en el `.env`).
+
+No hace falta instalar PostgreSQL: la base está en la nube.
 
 ### 5.2 Clonar el repositorio
 
 ```bash
-git clone <URL-DEL-REPOSITORIO-BACKEND>
-cd <NOMBRE-DEL-REPOSITORIO>
+git clone https://github.com/Panteve/PractiVoz_Backend.git
+cd PractiVoz_Backend
 ```
 
-Quedas en la raíz del proyecto, la carpeta donde está `manage.py`. Todos los comandos de esta guía se ejecutan desde ahí.
+Todos los comandos de esta guía se ejecutan desde esta carpeta, donde está `manage.py`.
 
-### 5.3 Crear el entorno virtual
+### 5.3 Crear y activar el entorno virtual
 
-El entorno virtual es una carpeta (`.venv`) con una copia aislada de Python y de las librerías del proyecto, para no mezclarlas con las de otros proyectos. Se crea una sola vez:
+El entorno virtual (`.venv`) es una copia aislada de Python con las librerías del proyecto. Se crea una sola vez:
 
 ```bash
 python -m venv .venv
 ```
 
-### 5.4 Activar el entorno virtual
+Y se activa **cada vez que abras una terminal nueva**:
 
-Hay que activarlo **cada vez que abras una terminal nueva** para trabajar en el proyecto.
-
-**Windows (PowerShell):**
 ```powershell
+# Windows (PowerShell)
 .venv\Scripts\Activate.ps1
 ```
-Si PowerShell bloquea el script, ejecuta una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` y vuelve a intentarlo.
-
-**Windows (CMD):**
-```cmd
-.venv\Scripts\activate.bat
-```
-
-**Linux / Mac:**
 ```bash
+# Linux / Mac
 source .venv/bin/activate
 ```
 
-Sabrás que quedó activo porque la terminal muestra `(.venv)` al inicio de la línea. Para salir del entorno: `deactivate`.
+Si PowerShell bloquea el script, ejecuta una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Sabrás que quedó activo porque la terminal muestra `(.venv)`.
 
-### 5.5 Instalar las dependencias
-
-Con el entorno activo:
+### 5.4 Instalar las dependencias
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Si falta `requirements.txt` o está desactualizado, las librerías del proyecto son:
+### 5.5 Configurar las variables de entorno
 
+El archivo `.env` **no está en el repositorio**: el equipo se lo pasa por un canal privado, nunca por GitHub. Pídelo a un compañero y ponlo junto a `manage.py`. Si no lo tienes, cópialo de la plantilla y llena los valores:
+
+```powershell
+copy .env.example .env      # Windows
+```
 ```bash
-pip install django djangorestframework djangorestframework-simplejwt django-cors-headers "psycopg[binary]" django-environ
-pip freeze > requirements.txt
+cp .env.example .env        # Linux / Mac
 ```
 
-### 5.6 Crear la base de datos en PostgreSQL
+| Variable | Para qué sirve |
+|---|---|
+| `SECRET_KEY` | Firma los tokens. Quien la tenga puede fabricar tokens de admin: no se comparte fuera del equipo |
+| `DEBUG` | `True` en local, `False` en producción |
+| `ALLOWED_HOSTS` | Dominios desde los que se sirve la API, separados por comas |
+| `DATABASE_URL` | Base de **producción** |
+| `DATABASE_URL_TEST` | Base de **pruebas** |
+| `TEST` | `true` usa `DATABASE_URL_TEST`; `false` usa `DATABASE_URL` |
+| `DB_POOLED` | `True` si la URL usa el pooler de Neon (host con `-pooler`) |
+| `CORS_ALLOWED_ORIGINS` | Dominios del frontend que pueden llamar a la API, separados por comas y sin `/` al final |
 
-Solo hay que crear una base **vacía** llamada `practivoz`. Las tablas las crea Django después con `migrate`.
-
-**Con pgAdmin 4:**
-
-1. En el panel izquierdo, conéctate a tu servidor (`Servers` → tu servidor). Te pedirá la contraseña que definiste al instalar PostgreSQL.
-2. Clic derecho sobre `Databases` → `Create` → `Database...`.
-3. En **Database** escribe `practivoz`. En **Owner** deja el usuario con el que te conectaste (normalmente `postgres`).
-4. Clic en `Save`.
-
-**Con la terminal (alternativa):**
-
-```sql
--- psql -U postgres
-CREATE DATABASE practivoz;
-```
-
-Notas:
-
-- El usuario y la contraseña con los que creaste la base son los que van en el `.env` (`DB_USER` y `DB_PASSWORD`).
-- **No borres el esquema `public`** de la base: Django lo necesita para crear la tabla `django_migrations`.
-- Cada integrante usa su **propia base de datos local**. Los datos no viajan por GitHub, solo el código.
-
-<details>
-<summary>Opcional: usar un usuario propio en vez de <code>postgres</code></summary>
-
-Si prefieres que el proyecto no use el superusuario, crea un usuario y hazlo dueño de la base (desde `psql` como `postgres`):
-
-```sql
-CREATE USER practivoz_user WITH PASSWORD 'una_clave_segura';
-ALTER DATABASE practivoz OWNER TO practivoz_user;
-ALTER USER practivoz_user CREATEDB;
-```
-
-Desde PostgreSQL 15 solo el dueño de la base puede crear tablas en el esquema `public`, y `CREATEDB` permite que las pruebas de la API creen su base temporal. Luego usa `practivoz_user` como `DB_USER` en el `.env`.
-
-</details>
-
-### 5.7 Configurar las variables de entorno
-
-El archivo `.env` **no está en el repositorio**: el equipo se lo pasa internamente (por un canal privado del grupo, nunca por GitHub). Pídelo a un compañero y colócalo en la raíz del proyecto, junto a `manage.py`.
-
-Si todavía no lo tienes, créalo a partir del ejemplo y edítalo:
-
-```bash
-# Linux / Mac
-cp .env.example .env
-# Windows (PowerShell)
-copy .env.example .env
-```
-
-Contenido de `.env` (ajusta los valores):
-
-```
-SECRET_KEY=pon-aqui-una-clave-larga-y-aleatoria
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1
-
-DB_NAME=practivoz
-DB_USER=postgres
-DB_PASSWORD=la_clave_de_tu_usuario_de_postgresql
-DB_HOST=localhost
-DB_PORT=5432
-```
+> **Trabaja siempre con `TEST=true`.** Nunca corras pruebas (`manage.py test`, Postman, Selenium, pruebas de carga) contra la base de producción. Los comentarios de `.env.example` explican cómo cambiar de una base a otra.
 
 Para generar una `SECRET_KEY`:
 
@@ -289,19 +253,15 @@ Para generar una `SECRET_KEY`:
 python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
 ```
 
-`DB_USER` y `DB_PASSWORD` son los del usuario con el que creaste la base en pgAdmin (normalmente `postgres` y la contraseña que definiste al instalar PostgreSQL). Si recibiste el `.env` de un compañero, cambia esos dos valores por los de tu PostgreSQL local, porque cada integrante tiene su propia base de datos.
-
-> El archivo `.env` **nunca se sube a GitHub** (está en `.gitignore`) y solo se comparte de forma interna entre los integrantes del equipo. Quien tenga el `SECRET_KEY` puede fabricar tokens válidos, incluso de administrador.
-
-### 5.8 Aplicar las migraciones
+### 5.6 Aplicar las migraciones
 
 ```bash
 python manage.py migrate
 ```
 
-Esto crea todas las tablas en PostgreSQL. No uses `makemigrations` aquí: las migraciones ya vienen en el repositorio.
+Crea las tablas y carga los 5 criterios iniciales (cada uno con peso 20). No uses `makemigrations` aquí: las migraciones ya vienen en el repositorio.
 
-### 5.9 Crear el usuario administrador
+### 5.7 Crear el usuario administrador
 
 Los estudiantes se crean desde el registro, pero **el admin solo se crea por terminal**:
 
@@ -309,32 +269,21 @@ Los estudiantes se crean desde el registro, pero **el admin solo se crea por ter
 python manage.py createsuperuser
 ```
 
-Te pedirá:
+Pide correo (no tiene que ser institucional), alias y contraseña. Queda con `rol = admin`.
 
-```
-Email: admin@practivoz.co      (cualquier correo, no tiene que ser institucional)
-Alias: admin_01
-Password: ********
-Password (again): ********
-```
-
-Queda guardado en la tabla `usuarios_usuario` con `rol = admin`. Como la base es local, **cada integrante debe crear su propio admin**.
-
-### 5.10 Ejecutar el servidor
+### 5.8 Ejecutar el servidor
 
 ```bash
 python manage.py runserver
 ```
 
-La API queda en `http://127.0.0.1:8000/`.
+La API queda en `http://127.0.0.1:8000/api/`.
 
-### 5.11 Resumen rápido (después de la primera vez)
-
-Cada vez que vuelvas a trabajar:
+### 5.9 Resumen rápido (después de la primera vez)
 
 ```bash
-cd <NOMBRE-DEL-REPOSITORIO>
-source .venv/bin/activate        # o .venv\Scripts\Activate.ps1 en Windows
+cd PractiVoz_Backend
+.venv\Scripts\Activate.ps1       # o source .venv/bin/activate
 git pull
 pip install -r requirements.txt  # por si alguien agregó librerías
 python manage.py migrate         # por si alguien agregó migraciones
@@ -347,12 +296,12 @@ python manage.py runserver
 
 Con el servidor corriendo. Puedes usar `curl`, Postman o Thunder Client.
 
-**Registrar un estudiante** (correo institucional, alias y contraseña con mayúscula, minúscula, número y carácter especial, mínimo 8):
+**Registrar un estudiante.** Solo se envían el correo institucional y la contraseña (mínimo 8 caracteres, con mayúscula, minúscula, número y carácter especial). El sistema asigna el alias:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/usuarios/registro/ \
   -H "Content-Type: application/json" \
-  -d '{"email": "ana@uniempresarial.edu.co", "alias": "ana_01", "password": "Clave#1234"}'
+  -d '{"email": "ana@uniempresarial.edu.co", "password": "<tu-contraseña>"}'
 ```
 
 **Iniciar sesión** (devuelve `access` y `refresh`):
@@ -360,7 +309,7 @@ curl -X POST http://127.0.0.1:8000/api/usuarios/registro/ \
 ```bash
 curl -X POST http://127.0.0.1:8000/api/usuarios/login/ \
   -H "Content-Type: application/json" \
-  -d '{"email": "ana@uniempresarial.edu.co", "password": "Clave#1234"}'
+  -d '{"email": "ana@uniempresarial.edu.co", "password": "<tu-contraseña>"}'
 ```
 
 **Ver mi perfil** (reemplaza `<ACCESS>` por el token recibido):
@@ -370,25 +319,25 @@ curl http://127.0.0.1:8000/api/usuarios/yo/ \
   -H "Authorization: Bearer <ACCESS>"
 ```
 
-Notas sobre los tokens:
+Sobre los tokens:
 
 - El `access` dura 30 minutos y el `refresh` 1 día.
-- Se envía en cada petición protegida con el encabezado `Authorization: Bearer <token>`.
+- Se envía en cada petición protegida con `Authorization: Bearer <token>`.
 - Sin token válido la API responde **401**. Con un rol que no corresponde, **403**.
-- Para renovar el `access`, usa `POST /api/usuarios/login/refresh/` con el `refresh`.
+- Para renovar el `access`: `POST /api/usuarios/login/refresh/` con el `refresh`.
+- Los errores de negocio llegan como `{"detail": "mensaje"}`, pensado para mostrarse tal cual al usuario.
 
 ### Conexión con el frontend
 
-El frontend (repositorio aparte) consume esta API por HTTP:
-
-- **URL base en desarrollo:** `http://127.0.0.1:8000/api/`
-- **CORS:** el backend solo acepta peticiones desde los orígenes listados en `CORS_ALLOWED_ORIGINS` de `config/settings.py` (por defecto `http://localhost:4200`, el puerto de Angular en desarrollo). Si el frontend corre en otro puerto o dominio, hay que agregarlo ahí.
-- **Autenticación:** el frontend envía `Authorization: Bearer <access>` en cada petición protegida y renueva el token con `login/refresh/` cuando expira.
-- **Cambios que afectan al otro repositorio:** rutas, nombres de campos y códigos de error son el contrato entre ambos. Si se modifican, avisen al equipo del frontend.
+- El frontend llama a `http://127.0.0.1:8000/api/` en desarrollo y a `https://practi-voz-backend.vercel.app/api/` en producción.
+- El backend solo acepta peticiones de los orígenes de `CORS_ALLOWED_ORIGINS` (por defecto `http://localhost:4200`).
+- Rutas, nombres de campos y códigos de error son el contrato entre los dos repositorios. Si cambian, avisen al equipo del frontend.
 
 ---
 
-## 7. Endpoints disponibles
+## 7. Endpoints
+
+Todas las rutas empiezan por `/api/`. "Sesión" significa cualquier usuario autenticado.
 
 ### Usuarios (`/api/usuarios/`)
 
@@ -397,128 +346,192 @@ El frontend (repositorio aparte) consume esta API por HTTP:
 | POST | `registro/` | Crea una cuenta de estudiante | Público |
 | POST | `login/` | Devuelve `access` y `refresh` | Público |
 | POST | `login/refresh/` | Renueva el `access` | Público (con `refresh`) |
-| POST | `logout/` | Invalida el `refresh` | Autenticado |
-| GET | `yo/` | Mi perfil | Autenticado |
-| PATCH | `yo/` | Editar mi alias o contraseña (la nueva exige la actual) | Autenticado |
-| GET | `` | Listar todos los usuarios | Admin |
-| POST | `<id>/suspender/` | Suspender una cuenta (borrado lógico) | Admin |
+| POST | `logout/` | Invalida el `refresh` | Sesión |
+| GET | `yo/` | Mi perfil | Sesión |
+| PATCH | `yo/` | Cambiar mi contraseña (exige la actual) | Sesión |
+| GET | `` | Listar usuarios | Admin |
+| POST | `<id>/suspender/` | Suspender una cuenta | Admin |
 | POST | `<id>/reactivar/` | Reactivar una cuenta | Admin |
 
-Los demás módulos (empresas, prácticas, evaluaciones, criterios, comentarios, auditoría) se documentarán aquí a medida que se implementen.
+### Empresas (`/api/empresas/`)
+
+| Método | Ruta | Descripción | Acceso |
+|---|---|---|---|
+| GET | `` | Listar con búsqueda y filtros (`q`, `sector`, `ciudad`; el admin también `estado`). Incluye puntaje y total de evaluaciones | Sesión |
+| GET | `ranking/` | Ranking de empresas con puntaje publicado (`sector`, `ciudad`, `limite`) | Sesión |
+| GET | `<id>/` | Perfil: puntaje, puntaje por criterio y comentarios aprobados | Sesión |
+| PATCH | `<id>/` | Editar datos | Admin |
+| POST | `<id>/aprobar/` | Aprobar una empresa por revisión | Admin |
+| POST | `<id>/rechazar/` | Rechazar con motivo | Admin |
+| POST | `<id>/redirigir/` | Marcar como duplicada de otra empresa visible | Admin |
+| POST | `<id>/ocultar/` · `<id>/mostrar/` | Ocultar o volver a mostrar | Admin |
+
+Las empresas nuevas no se crean aquí: entran al declarar una práctica con `empresa_nueva`.
+
+### Prácticas (`/api/practicas/`)
+
+| Método | Ruta | Descripción | Acceso |
+|---|---|---|---|
+| GET | `` | Mis prácticas (el admin ve todas). Filtros: `empresa`, `estado` | Sesión |
+| POST | `` | Declarar una práctica. Opcional: `empresa_nueva` y `evaluacion` para evaluar en el mismo paso | Estudiante |
+| GET | `<id>/` | Ver una práctica | Dueño o admin |
+| PATCH | `<id>/` | Editar fechas o cargo | Dueño |
+| POST | `<id>/anular/` | Anular | Dueño o admin |
+
+### Evaluaciones, comentarios y criterios (`/api/evaluaciones/`)
+
+| Método | Ruta | Descripción | Acceso |
+|---|---|---|---|
+| GET | `` | Mis evaluaciones (el admin ve todas). Filtros: `empresa`, `estado` | Sesión |
+| POST | `` | Evaluar una práctica | Estudiante |
+| GET | `<id>/` | Ver una evaluación | Autor o admin |
+| PATCH | `<id>/` | Editar puntajes o comentario | Autor |
+| POST | `<id>/retirar/` · `<id>/publicar/` | Retirar o volver a publicar | Autor |
+| POST | `<id>/ocultar/` | Ocultar por moderación | Admin |
+| POST | `<id>/comentario/retirar/` | Retirar mi comentario | Autor |
+| GET | `comentarios/` | Cola de moderación (`estado`, por defecto pendientes) | Admin |
+| POST | `<id>/comentario/aprobar/` · `rechazar/` · `ocultar/` | Moderar un comentario (rechazar exige motivo) | Admin |
+| GET | `criterios/` | Criterios (el estudiante ve solo los activos) | Sesión |
+| POST | `criterios/` | Crear un criterio | Admin |
+| PATCH | `criterios/<id>/` | Editar nombre, descripción, peso o estado | Admin |
+
+### Auditoría (`/api/auditoria/`)
+
+| Método | Ruta | Descripción | Acceso |
+|---|---|---|---|
+| POST | `consultas-autor/` | Consultar el autor de una evaluación con motivo; queda registrado antes de responder | Admin |
+| GET | `consultas-autor/` | Historial de consultas. Filtros: `admin`, `evaluacion`, `desde`, `hasta` | Admin |
+| GET | `consultas-autor/<id>/` | Ver una consulta | Admin |
 
 ---
 
-## 8. Pruebas
+## 8. Datos de demostración
 
-Con el entorno virtual activo y desde la raíz del repositorio (donde está `manage.py`):
+Para exponer el producto hay un comando que crea cuentas, empresas, prácticas y evaluaciones ficticias con escenarios listos:
+- Una estudiante con dos prácticas evaluadas y una que todavía no cumple los 2 meses.
+- Una práctica lista para evaluar en vivo.
+- Empresas por revisión para aprobar, redirigir y rechazar.
+- Comentarios pendientes de moderar y una cuenta suspendida.
+
+```powershell
+$env:DEMO_PASSWORD = "<contraseña para todas las cuentas demo>"
+python manage.py cargar_demo           # carga
+python manage.py cargar_demo --borrar  # borra solo lo de la demo
+```
+
+- Las cuentas demo usan correos `demo.*@uniempresarial.edu.co` y comparten la contraseña de `DEMO_PASSWORD`. La contraseña no está en el repositorio: el equipo la guarda en un archivo `*.local.md`, ignorado por git.
+- Las fechas se calculan desde el día en que se corre. Conviene recargar la demo cerca de una exposición.
+- El comando crea los datos con los mismos services de la API, así que respeta todas las reglas de negocio.
+- Si el admin consultó el autor de una evaluación demo, `--borrar` se detiene: el registro de auditoría no se puede borrar.
+
+---
+
+## 9. Pruebas
+
+Con `TEST=true` en el `.env` y el entorno virtual activo:
 
 ```bash
-python manage.py test                 # todas las pruebas
-python manage.py test usuarios        # solo una app
-python manage.py test usuarios.tests.test_unitarias   # solo las unitarias
+python manage.py test                              # todas
+python manage.py test usuarios                     # una app
+python manage.py test practicas.tests.test_unitarias
+python manage.py test --keepdb                     # reutiliza la base temporal
 ```
+
+`manage.py test` crea una base temporal `test_practivoz` en la rama de pruebas y la borra al terminar. Para eso `DATABASE_URL_TEST` debe ir **sin** `-pooler` en el host.
 
 | Tipo | Dónde | Qué cubre |
 |---|---|---|
-| **Unitarias** | `<app>/tests/test_unitarias.py` | Regex y reglas de los services, con repositorio falso y sin base de datos |
-| **API / contrato** | `<app>/tests/test_api.py` | Endpoints reales: login con JWT, 401, 403, rutas de admin, acceso a recursos ajenos |
-| **Funcionales** | Selenium (por definir) | Flujos completos de estudiante y admin |
-| **Desempeño** | Por definir | Listado y ranking con muchas evaluaciones, envíos simultáneos sobre la misma práctica |
-
-Las pruebas de API crean una base temporal `test_practivoz`; por eso el usuario de PostgreSQL necesita el permiso `CREATEDB` (`postgres` ya lo tiene; si usas otro usuario, ver la sección 10).
+| **Unitarias** | `<app>/tests/test_unitarias.py` | Reglas de los services con repositorios falsos y validadores, sin base de datos. Hoy existen para `usuarios`, `empresas` y `practicas` |
+| **API / contrato** | Por implementar | Endpoints reales: JWT, 401, 403, rutas de admin, acceso a recursos ajenos |
+| **Funcionales** | Por implementar (Selenium) | Flujos completos de estudiante y admin |
+| **Desempeño** | Por implementar | Listado y ranking con muchas evaluaciones, envíos simultáneos sobre la misma práctica |
 
 ---
 
-## 9. Flujo de trabajo del equipo
+## 10. Despliegue
 
-### Ramas
+La API está desplegada en Vercel: https://practi-voz-backend.vercel.app. En la configuración del proyecto en Vercel deben estar las variables de la sección 5.5, con estos valores:
+- `TEST=false` y `DB_POOLED=True`, que apuntan a la rama de producción de Neon con el pooler.
+- `DEBUG=False` y una `SECRET_KEY` propia de producción, distinta de la de desarrollo.
+- `ALLOWED_HOSTS` con el dominio de Vercel.
+- `CORS_ALLOWED_ORIGINS=https://practi-voz-frontend.vercel.app`.
 
-- `main`: versión estable. No se trabaja directamente sobre ella.
-- `develop`: integración del trabajo del equipo.
-- `feature/<nombre>`: una rama por funcionalidad (por ejemplo `feature/empresas`).
+Las migraciones nuevas se aplican a producción a mano, una vez revisadas, con `TEST=false python manage.py migrate`.
 
-```bash
-git checkout develop
-git pull
-git checkout -b feature/empresas
-# ... trabajar, hacer commits ...
-git push -u origin feature/empresas
-# abrir un Pull Request hacia develop
-```
+---
+
+## 11. Flujo de trabajo del equipo
 
 ### Mensajes de commit
 
-Formato sugerido: `tipo: descripción corta`, con tipos como `feat`, `fix`, `test`, `docs`, `chore`.
+En español, atómicos y con el formato `tipo(alcance): descripción`:
 
 ```
-feat: registro de estudiantes con validación de correo institucional
-test: pruebas unitarias del service de usuarios
+feat(evaluaciones): permitir declarar y evaluar en el mismo paso
+fix(empresas): exportar las constantes del servicio
+test(practicas): pruebas unitarias de la regla de 2 meses
+docs(readme): documentar los endpoints
 ```
+
+Tipos: `feat`, `fix`, `test`, `docs`, `chore`, `refactor`.
 
 ### Reglas para las migraciones
 
-Las migraciones son lo que más choca en un equipo:
-
-1. **Nunca edites ni borres una migración que ya esté en GitHub.** Si necesitas cambiar el modelo, genera una migración nueva encima (`makemigrations`).
+1. **Nunca edites ni borres una migración que ya esté en GitHub.** Si cambia el modelo, genera una migración nueva (`makemigrations`).
 2. Sube siempre los archivos de migración junto con el cambio del modelo.
 3. Después de cada `git pull`, corre `python manage.py migrate`.
-4. Si dos personas generan migraciones sobre la misma app al mismo tiempo, avisen al grupo antes de unir las ramas.
+4. Si dos personas generan migraciones sobre la misma app al mismo tiempo, avisen antes de unir el trabajo.
 
 ### Qué no se sube a GitHub
 
-`.venv/`, `.env`, `__pycache__/`, `db.sqlite3`.
+`.venv/`, `.env`, `__pycache__/`, `*.local.md` (credenciales de la demo).
 
 ---
 
-## 10. Problemas comunes
-
-**`MigrationSchemaMissing: Unable to create the django_migrations table`**
-Se borró el esquema `public` o el usuario no tiene permisos sobre él. Conéctate a la base `practivoz` como `postgres` y ejecuta (cambia `<tu_usuario>` por el `DB_USER` de tu `.env`, normalmente `postgres`):
-```sql
-CREATE SCHEMA IF NOT EXISTS public AUTHORIZATION <tu_usuario>;
-GRANT ALL ON SCHEMA public TO <tu_usuario>;
-```
-Si no hay datos importantes, también puedes recrear la base entera (`DROP DATABASE practivoz; CREATE DATABASE practivoz OWNER <tu_usuario>;`).
-
-**`No changes detected` al correr `makemigrations`**
-Django no ve cambios respecto a las migraciones existentes. Verifica que guardaste `models.py` y que el cambio está dentro de la clase correcta.
-
-**`permission denied to create database` al correr las pruebas**
-Pasa solo si no usas el usuario `postgres`: al usuario le falta el permiso `CREATEDB`. Ejecuta `ALTER USER <tu_usuario> CREATEDB;` como `postgres`.
-
-**`database "practivoz" is being accessed by other users` al borrar la base**
-Cierra el servidor de Django, pgAdmin y cualquier otra conexión abierta, y vuelve a intentarlo.
+## 12. Problemas comunes
 
 **`ModuleNotFoundError` o `No module named 'django'`**
-El entorno virtual no está activo. Actívalo (paso 5.4) y vuelve a ejecutar el comando.
+El entorno virtual no está activo. Actívalo (paso 5.3) y vuelve a ejecutar el comando.
+
+**`database "test_practivoz" is being accessed by other users` al correr las pruebas**
+`DATABASE_URL_TEST` usa el pooler de Neon. Quita `-pooler` del host para que la conexión sea directa.
 
 **Error 401 al llamar a un endpoint**
 Falta el encabezado `Authorization: Bearer <token>`, el token expiró (30 minutos) o la cuenta fue suspendida.
 
+**El frontend dice "CORS" o no recibe respuesta**
+Su dominio no está en `CORS_ALLOWED_ORIGINS`. Agrégalo (sin `/` al final) y reinicia el servidor o vuelve a desplegar.
+
+**`No changes detected` al correr `makemigrations`**
+Django no ve cambios en los modelos. Verifica que guardaste `models.py` y que el cambio está dentro de la clase correcta.
+
+**"Los criterios de evaluación se están ajustando" al evaluar**
+Los pesos de los criterios activos no suman 100. El admin debe corregirlos.
+
 ---
 
-## 11. Estado del proyecto
+## 13. Estado del proyecto
 
 ### Hecho
 
-- Proyecto Django con DRF, JWT, CORS y PostgreSQL configurados.
-- App `usuarios`: modelo de usuario personalizado (correo, alias, rol), registro con validación por regex, login y logout con JWT, perfil propio, suspensión y reactivación por el admin.
-- Manejo centralizado de errores de negocio.
-- Pruebas unitarias y de API de `usuarios`.
+- Las 5 apps: `usuarios`, `empresas`, `practicas`, `evaluaciones` (con criterios y comentarios) y `auditoria`.
+- Puntajes ponderados, perfil de empresa, ranking y mínimo de 3 evaluaciones para publicar.
+- Moderación de empresas y comentarios, suspensión de cuentas y consulta de autor con auditoría.
+- Despliegue en Vercel con Neon y CORS por variable de entorno.
+- Frontend completo para estudiante y admin, en su repositorio.
+- Comando de datos de demostración.
+- Pruebas unitarias de `usuarios`, `empresas` y `practicas`.
 
 ### Pendiente
 
-- Apps: `empresas`, `practicas`, `evaluaciones` (con criterios), `comentarios` y `auditoria`.
-- Frontend en Angular (en su repositorio aparte).
-- Pruebas funcionales (Selenium) y de desempeño.
+- Pruebas unitarias de `evaluaciones` y `auditoria`.
+- Pruebas de API, funcionales (Selenium) y de desempeño.
 
 ### Decisiones abiertas
 
-- Mínimo de evaluaciones para publicar el puntaje (provisional: 3).
-- Si el alias lo elige el estudiante o lo genera el sistema.
 - Confirmación del correo por enlace al registrarse.
-- Si las evaluaciones y comentarios de una cuenta suspendida siguen contando.
-- Criterio de desempate del ranking y límite de caracteres del comentario.
+- Si las evaluaciones de una cuenta suspendida siguen contando en el puntaje.
+- Si el estudiante puede cambiar su alias.
 
 ---
 
