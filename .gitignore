@@ -55,5 +55,6 @@ node_modules/
 .env
 .claude/
 Claude_outputs/
+Claude outputs/
 # Credenciales locales de la demo (no subir)
 *.local.md
