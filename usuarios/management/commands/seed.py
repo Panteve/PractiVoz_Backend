@@ -32,7 +32,7 @@ CUENTAS = {
     "laura": ("laura.gomez", "Colibri_Azul", Rol.ESTUDIANTE, True),        # token_estudiante
     "sofia": ("sofia.martinez", "Ceiba_Alta", Rol.ESTUDIANTE, True),       # token_otro
     "carlos": ("carlos.ruiz", "Rio_Claro", Rol.ESTUDIANTE, True),          # se suspende en CP-009
-    "pedro": ("pedro.suspendido", "Nube_Gris", Rol.ESTUDIANTE, False),     # cuenta suspendida
+    "pedro": ("pedro.suspendido", "Nube_oscura", Rol.ESTUDIANTE, False),     # cuenta suspendida
     # Estudiantes que solo aportan evaluaciones para los puntajes y el ranking
     "ana": ("ana.torres", "Guadua_Verde", Rol.ESTUDIANTE, True),
     "juan": ("juan.perez", "Condor_Andino", Rol.ESTUDIANTE, True),

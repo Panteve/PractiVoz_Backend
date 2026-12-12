@@ -58,3 +58,6 @@ Claude_outputs/
 Claude outputs/
 # Credenciales locales de la demo (no subir)
 *.local.md
+
+# Environment de Postman que genera "python manage.py seed --postman-env" (lleva la contrasena de pruebas)
+*.postman_environment.json
