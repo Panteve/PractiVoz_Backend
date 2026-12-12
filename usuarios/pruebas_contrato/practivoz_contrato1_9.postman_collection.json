@@ -1,0 +1,2641 @@
+{
+  "info": {
+    "_postman_id": "0c39056c-b276-4298-af52-03ca66be5b1a",
+    "name": "Practivoz - contrato (Andrés)",
+    "description": "Pruebas de contrato de usuarios (1-9) y auditoría (39-41).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Usuarios (endpoints 1-9)",
+      "item": [
+        {
+          "name": "1 POST registro",
+          "item": [
+            {
+              "name": "1.1 Registro válido → 201",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.environment.set('email_nuevo', `nuevo.${Date.now()}@uniempresarial.edu.co`);",
+                      "pm.environment.set('password_nuevo', 'Clave#1234');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const perfilValido = (u) => {",
+                      "  pm.expect(u).to.have.all.keys('id', 'email', 'alias', 'rol', 'estado', 'date_joined');",
+                      "  pm.expect(u.id).to.be.a('number');",
+                      "  pm.expect(u.alias).to.match(/^[A-Za-z][A-Za-z0-9_]{2,19}$/);",
+                      "  pm.expect(u.rol).to.be.oneOf(['estudiante', 'admin']);",
+                      "  pm.expect(u.estado).to.be.oneOf(['activo', 'suspendido']);",
+                      "  pm.expect(Date.parse(u.date_joined)).to.not.be.NaN;",
+                      "};",
+                      "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                      "const u = pm.response.json();",
+                      "pm.test('Estructura del perfil correcta', () => perfilValido(u));",
+                      "pm.test('Nace como estudiante activo', () => { pm.expect(u.rol).to.eql('estudiante'); pm.expect(u.estado).to.eql('activo'); });",
+                      "pm.test('El correo coincide con el enviado', () => pm.expect(u.email).to.eql(pm.environment.get('email_nuevo')));",
+                      "pm.test('No devuelve la contraseña', () => pm.expect(JSON.stringify(u)).to.not.include(pm.environment.get('password_nuevo')));",
+                      "pm.environment.set('id_nuevo', u.id);",
+                      "pm.environment.set('alias_nuevo', u.alias);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/registro/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "registro",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_nuevo}}\",\n  \"password\": \"{{password_nuevo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "1.2 Correo no institucional → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('El error señala los campos: email', () => pm.expect(pm.response.json()).to.include.all.keys('email'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/registro/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "registro",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"ana@gmail.com\",\n  \"password\": \"Clave#1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "1.3 Contraseña débil → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('El error señala los campos: password', () => pm.expect(pm.response.json()).to.include.all.keys('password'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/registro/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "registro",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"debil.prueba@uniempresarial.edu.co\",\n  \"password\": \"abc123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "1.4 Correo ya registrado → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail = \"Ese correo ya está registrado\"', () => pm.expect(pm.response.json().detail).to.eql(\"Ese correo ya está registrado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/registro/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "registro",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_estudiante}}\",\n  \"password\": \"Clave#1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "1.5 Correo ya registrado en MAYÚSCULAS → 400",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.environment.set('email_estudiante_mayus', pm.environment.get('email_estudiante').toUpperCase());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail = \"Ese correo ya está registrado\"', () => pm.expect(pm.response.json().detail).to.eql(\"Ese correo ya está registrado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/registro/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "registro",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_estudiante_mayus}}\",\n  \"password\": \"Clave#1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "1.6 Cuerpo vacío → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('El error señala los campos: email, password', () => pm.expect(pm.response.json()).to.include.all.keys('email', 'password'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/registro/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "registro",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "1.7 No permite escalar a admin (rol y alias enviados se ignoran) → 201",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.environment.set('email_escalada', `escalada.${Date.now()}@uniempresarial.edu.co`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const perfilValido = (u) => {",
+                      "  pm.expect(u).to.have.all.keys('id', 'email', 'alias', 'rol', 'estado', 'date_joined');",
+                      "  pm.expect(u.id).to.be.a('number');",
+                      "  pm.expect(u.alias).to.match(/^[A-Za-z][A-Za-z0-9_]{2,19}$/);",
+                      "  pm.expect(u.rol).to.be.oneOf(['estudiante', 'admin']);",
+                      "  pm.expect(u.estado).to.be.oneOf(['activo', 'suspendido']);",
+                      "  pm.expect(Date.parse(u.date_joined)).to.not.be.NaN;",
+                      "};",
+                      "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                      "const u = pm.response.json();",
+                      "pm.test('Sigue siendo estudiante', () => pm.expect(u.rol).to.eql('estudiante'));",
+                      "pm.test('El alias lo asigna el sistema', () => pm.expect(u.alias).to.not.eql('Hacker_01'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/registro/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "registro",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_escalada}}\",\n  \"password\": \"Clave#1234\",\n  \"rol\": \"admin\",\n  \"alias\": \"Hacker_01\",\n  \"is_staff\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Público. Crea cuentas de estudiante."
+        },
+        {
+          "name": "2 POST login",
+          "item": [
+            {
+              "name": "2.1 Login estudiante → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const decodificar = (jwt) => {",
+                      "  let b64 = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "  while (b64.length % 4) b64 += '=';",
+                      "  return JSON.parse(atob(b64));",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Devuelve access y refresh', () => pm.expect(body).to.have.all.keys('access', 'refresh'));",
+                      "pm.test('El access lleva rol \"estudiante\" y alias', () => {",
+                      "  const payload = decodificar(body.access);",
+                      "  pm.expect(payload.rol).to.eql('estudiante');",
+                      "  pm.expect(payload.alias).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.environment.set('token_estudiante', body.access);",
+                      "pm.environment.set('refresh', body.refresh);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_estudiante}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2.2 Login admin → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const decodificar = (jwt) => {",
+                      "  let b64 = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "  while (b64.length % 4) b64 += '=';",
+                      "  return JSON.parse(atob(b64));",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Devuelve access y refresh', () => pm.expect(body).to.have.all.keys('access', 'refresh'));",
+                      "pm.test('El access lleva rol \"admin\" y alias', () => {",
+                      "  const payload = decodificar(body.access);",
+                      "  pm.expect(payload.rol).to.eql('admin');",
+                      "  pm.expect(payload.alias).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.environment.set('token_admin', body.access);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_admin}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2.3 Login otro estudiante → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const decodificar = (jwt) => {",
+                      "  let b64 = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "  while (b64.length % 4) b64 += '=';",
+                      "  return JSON.parse(atob(b64));",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Devuelve access y refresh', () => pm.expect(body).to.have.all.keys('access', 'refresh'));",
+                      "pm.test('El access lleva rol \"estudiante\" y alias', () => {",
+                      "  const payload = decodificar(body.access);",
+                      "  pm.expect(payload.rol).to.eql('estudiante');",
+                      "  pm.expect(payload.alias).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.environment.set('token_otro', body.access);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_otro}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2.4 Login del usuario recién registrado → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const decodificar = (jwt) => {",
+                      "  let b64 = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "  while (b64.length % 4) b64 += '=';",
+                      "  return JSON.parse(atob(b64));",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Devuelve access y refresh', () => pm.expect(body).to.have.all.keys('access', 'refresh'));",
+                      "pm.test('El access lleva rol \"estudiante\" y alias', () => {",
+                      "  const payload = decodificar(body.access);",
+                      "  pm.expect(payload.rol).to.eql('estudiante');",
+                      "  pm.expect(payload.alias).to.be.a('string').and.not.empty;",
+                      "});",
+                      "pm.environment.set('token_nuevo', body.access);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_nuevo}}\",\n  \"password\": \"{{password_nuevo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2.5 Contraseña incorrecta → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);",
+                      "pm.test('No entrega tokens', () => pm.expect(pm.response.json()).to.not.have.property('access'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_estudiante}}\",\n  \"password\": \"Incorrecta#999\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2.6 Correo que no existe → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"fantasma.inexistente@uniempresarial.edu.co\",\n  \"password\": \"Clave#1234\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2.7 Cuenta suspendida con contraseña correcta → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                      "pm.test('El mensaje habla de la suspensión', () => pm.expect(pm.response.json().detail).to.include('suspendida'));",
+                      "pm.test('No entrega tokens', () => pm.expect(pm.response.json()).to.not.have.property('access'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_suspendido}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2.8 Cuenta suspendida con contraseña incorrecta → 401 (no revela la suspensión)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('No menciona la suspensión', () => pm.expect(pm.response.json().detail).to.not.include('suspendida'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_suspendido}}\",\n  \"password\": \"Incorrecta#999\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "2.9 Cuerpo vacío → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('El error señala los campos: email, password', () => pm.expect(pm.response.json()).to.include.all.keys('email', 'password'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Público. Devuelve access y refresh; el access lleva rol y alias. Guarda token_estudiante, token_admin, token_otro, token_nuevo y refresh."
+        },
+        {
+          "name": "3 POST login/refresh",
+          "item": [
+            {
+              "name": "3.1 Refresh válido → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const decodificar = (jwt) => {",
+                      "  let b64 = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                      "  while (b64.length % 4) b64 += '=';",
+                      "  return JSON.parse(atob(b64));",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Devuelve un access nuevo', () => pm.expect(body.access).to.be.a('string').and.not.empty);",
+                      "pm.test('El access conserva el rol del usuario', () => pm.expect(decodificar(body.access).rol).to.eql('estudiante'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/refresh/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    "refresh",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh\": \"{{refresh}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "3.2 Refresh inválido → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('No entrega access', () => pm.expect(pm.response.json()).to.not.have.property('access'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/refresh/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    "refresh",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh\": \"esto.no.es.un.token\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "3.3 Se envía un access en lugar del refresh → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/refresh/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    "refresh",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh\": \"{{token_estudiante}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "3.4 Sin el campo refresh → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('El error señala los campos: refresh', () => pm.expect(pm.response.json()).to.include.all.keys('refresh'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/refresh/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    "refresh",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Público, pero exige un refresh válido."
+        },
+        {
+          "name": "4 POST logout",
+          "item": [
+            {
+              "name": "4.1 Sin token de sesión → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/logout/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "logout",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh\": \"{{refresh}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4.2 Sin el campo refresh → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('El error señala los campos: refresh', () => pm.expect(pm.response.json()).to.include.all.keys('refresh'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_estudiante}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/logout/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "logout",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4.3 Refresh inválido → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail = \"Token inválido o ya utilizado\"', () => pm.expect(pm.response.json().detail).to.eql(\"Token inválido o ya utilizado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_estudiante}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/logout/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "logout",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh\": \"token-falso\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4.4 Logout válido → 204",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 204', () => pm.response.to.have.status(204));",
+                      "pm.test('Sin contenido en el cuerpo', () => pm.expect(pm.response.text()).to.be.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_estudiante}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/logout/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "logout",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh\": \"{{refresh}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4.5 Repetir el logout con el mismo refresh → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail = \"Token inválido o ya utilizado\"', () => pm.expect(pm.response.json().detail).to.eql(\"Token inválido o ya utilizado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_estudiante}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/logout/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "logout",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh\": \"{{refresh}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "3.5 (tras el logout) Refresh con token cerrado → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('No entrega access', () => pm.expect(pm.response.json()).to.not.have.property('access'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/refresh/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    "refresh",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh\": \"{{refresh}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Cualquier usuario con sesión. Invalida el refresh (lista negra). La petición 3.5 va aquí porque necesita que el logout ya haya ocurrido."
+        },
+        {
+          "name": "5 GET yo",
+          "item": [
+            {
+              "name": "5.1 Perfil del estudiante → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const perfilValido = (u) => {",
+                      "  pm.expect(u).to.have.all.keys('id', 'email', 'alias', 'rol', 'estado', 'date_joined');",
+                      "  pm.expect(u.id).to.be.a('number');",
+                      "  pm.expect(u.alias).to.match(/^[A-Za-z][A-Za-z0-9_]{2,19}$/);",
+                      "  pm.expect(u.rol).to.be.oneOf(['estudiante', 'admin']);",
+                      "  pm.expect(u.estado).to.be.oneOf(['activo', 'suspendido']);",
+                      "  pm.expect(Date.parse(u.date_joined)).to.not.be.NaN;",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const u = pm.response.json();",
+                      "pm.test('Estructura del perfil correcta', () => perfilValido(u));",
+                      "pm.test('Es el dueño del token', () => { pm.expect(u.email).to.eql(pm.environment.get('email_estudiante')); pm.expect(u.rol).to.eql('estudiante'); });",
+                      "pm.test('No expone la contraseña', () => pm.expect(u).to.not.have.property('password'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_estudiante}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "5.2 Perfil del admin → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const perfilValido = (u) => {",
+                      "  pm.expect(u).to.have.all.keys('id', 'email', 'alias', 'rol', 'estado', 'date_joined');",
+                      "  pm.expect(u.id).to.be.a('number');",
+                      "  pm.expect(u.alias).to.match(/^[A-Za-z][A-Za-z0-9_]{2,19}$/);",
+                      "  pm.expect(u.rol).to.be.oneOf(['estudiante', 'admin']);",
+                      "  pm.expect(u.estado).to.be.oneOf(['activo', 'suspendido']);",
+                      "  pm.expect(Date.parse(u.date_joined)).to.not.be.NaN;",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const u = pm.response.json();",
+                      "pm.test('Estructura del perfil correcta', () => perfilValido(u));",
+                      "pm.test('Es admin', () => { pm.expect(u.email).to.eql(pm.environment.get('email_admin')); pm.expect(u.rol).to.eql('admin'); });",
+                      "pm.environment.set('id_admin', u.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "5.3 Sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "5.4 Token inválido → 401",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.environment.set('token_falso', 'esto.no.es.un.jwt');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_falso}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "Cualquier usuario con sesión."
+        },
+        {
+          "name": "6 PATCH yo (cambiar contraseña)",
+          "item": [
+            {
+              "name": "6.1 Sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password_actual\": \"{{password_nuevo}}\",\n  \"password\": \"NuevaClave#5678\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6.2 Contraseña actual incorrecta → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail = \"La contraseña actual no es correcta\"', () => pm.expect(pm.response.json().detail).to.eql(\"La contraseña actual no es correcta\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_nuevo}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password_actual\": \"Equivocada#123\",\n  \"password\": \"NuevaClave#5678\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6.3 Contraseña nueva débil → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('El error señala los campos: password', () => pm.expect(pm.response.json()).to.include.all.keys('password'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_nuevo}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password_actual\": \"{{password_nuevo}}\",\n  \"password\": \"abc\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6.4 Cuerpo vacío → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('El error señala los campos: password, password_actual', () => pm.expect(pm.response.json()).to.include.all.keys('password', 'password_actual'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_nuevo}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6.5 Cambio válido (el alias enviado se ignora) → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const perfilValido = (u) => {",
+                      "  pm.expect(u).to.have.all.keys('id', 'email', 'alias', 'rol', 'estado', 'date_joined');",
+                      "  pm.expect(u.id).to.be.a('number');",
+                      "  pm.expect(u.alias).to.match(/^[A-Za-z][A-Za-z0-9_]{2,19}$/);",
+                      "  pm.expect(u.rol).to.be.oneOf(['estudiante', 'admin']);",
+                      "  pm.expect(u.estado).to.be.oneOf(['activo', 'suspendido']);",
+                      "  pm.expect(Date.parse(u.date_joined)).to.not.be.NaN;",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const u = pm.response.json();",
+                      "pm.test('Devuelve el perfil actualizado', () => perfilValido(u));",
+                      "pm.test('El alias no cambió', () => pm.expect(u.alias).to.eql(pm.environment.get('alias_nuevo')));",
+                      "pm.test('No devuelve ninguna contraseña', () => pm.expect(JSON.stringify(u)).to.not.include('Clave#'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_nuevo}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password_actual\": \"{{password_nuevo}}\",\n  \"password\": \"NuevaClave#5678\",\n  \"alias\": \"Hacker_02\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6.6 Login con la contraseña nueva → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Devuelve access y refresh', () => pm.expect(pm.response.json()).to.have.all.keys('access', 'refresh'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_nuevo}}\",\n  \"password\": \"NuevaClave#5678\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "6.7 Login con la contraseña anterior → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_nuevo}}\",\n  \"password\": \"{{password_nuevo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Cambia la contraseña propia. Se prueba con la cuenta recién registrada para no dañar las cuentas semilla."
+        },
+        {
+          "name": "7 GET usuarios (listar)",
+          "item": [
+            {
+              "name": "7.1 Admin lista usuarios → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const perfilValido = (u) => {",
+                      "  pm.expect(u).to.have.all.keys('id', 'email', 'alias', 'rol', 'estado', 'date_joined');",
+                      "  pm.expect(u.id).to.be.a('number');",
+                      "  pm.expect(u.alias).to.match(/^[A-Za-z][A-Za-z0-9_]{2,19}$/);",
+                      "  pm.expect(u.rol).to.be.oneOf(['estudiante', 'admin']);",
+                      "  pm.expect(u.estado).to.be.oneOf(['activo', 'suspendido']);",
+                      "  pm.expect(Date.parse(u.date_joined)).to.not.be.NaN;",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const lista = pm.response.json();",
+                      "pm.test('Es una lista no vacía', () => pm.expect(lista).to.be.an('array').that.is.not.empty);",
+                      "pm.test('Cada elemento tiene la estructura del perfil', () => lista.forEach(perfilValido));",
+                      "pm.test('Incluye cuentas suspendidas', () => {",
+                      "  const pedro = lista.find(u => String(u.id) === pm.environment.get('id_pedro'));",
+                      "  pm.expect(pedro, 'cuenta suspendida de la semilla').to.exist;",
+                      "  pm.expect(pedro.estado).to.eql('suspendido');",
+                      "});",
+                      "pm.test('Está ordenada del más reciente al más antiguo', () => {",
+                      "  const fechas = lista.map(u => Date.parse(u.date_joined));",
+                      "  pm.expect(fechas).to.eql([...fechas].sort((a, b) => b - a));",
+                      "});",
+                      "pm.test('Incluye el usuario recién registrado', () => pm.expect(lista.map(u => u.id)).to.include(Number(pm.environment.get('id_nuevo'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "7.2 Estudiante intenta listar → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_estudiante}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "7.3 Sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    ""
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "Solo admin."
+        },
+        {
+          "name": "8 POST usuarios/{id}/suspender",
+          "item": [
+            {
+              "name": "8.0 Preparación: login de carlos → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "pm.environment.set('token_carlos', pm.response.json().access);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_carlos}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "8.1 Sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_carlos}}/suspender/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_carlos}}",
+                    "suspender",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8.2 Estudiante intenta suspender → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_estudiante}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_carlos}}/suspender/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_carlos}}",
+                    "suspender",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8.3 Usuario que no existe → 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('detail = \"El usuario no existe\"', () => pm.expect(pm.response.json().detail).to.eql(\"El usuario no existe\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/999999/suspender/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "999999",
+                    "suspender",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8.4 Admin intenta suspenderse a sí mismo → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail = \"No puedes suspender tu propia cuenta\"', () => pm.expect(pm.response.json().detail).to.eql(\"No puedes suspender tu propia cuenta\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_admin}}/suspender/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_admin}}",
+                    "suspender",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8.5 Suspender a carlos → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const perfilValido = (u) => {",
+                      "  pm.expect(u).to.have.all.keys('id', 'email', 'alias', 'rol', 'estado', 'date_joined');",
+                      "  pm.expect(u.id).to.be.a('number');",
+                      "  pm.expect(u.alias).to.match(/^[A-Za-z][A-Za-z0-9_]{2,19}$/);",
+                      "  pm.expect(u.rol).to.be.oneOf(['estudiante', 'admin']);",
+                      "  pm.expect(u.estado).to.be.oneOf(['activo', 'suspendido']);",
+                      "  pm.expect(Date.parse(u.date_joined)).to.not.be.NaN;",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const u = pm.response.json();",
+                      "pm.test('Estructura del perfil correcta', () => perfilValido(u));",
+                      "pm.test('Queda suspendido', () => { pm.expect(String(u.id)).to.eql(pm.environment.get('id_carlos')); pm.expect(u.estado).to.eql('suspendido'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_carlos}}/suspender/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_carlos}}",
+                    "suspender",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8.6 Suspender una cuenta ya suspendida → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail = \"La cuenta ya está suspendida\"', () => pm.expect(pm.response.json().detail).to.eql(\"La cuenta ya está suspendida\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_carlos}}/suspender/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_carlos}}",
+                    "suspender",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8.7 Efecto: el token de la cuenta suspendida deja de servir → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_carlos}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/yo/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "yo",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "8.8 Efecto: la cuenta suspendida no puede iniciar sesión → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                      "pm.test('El mensaje habla de la suspensión', () => pm.expect(pm.response.json().detail).to.include('suspendida'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_carlos}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Solo admin. Usa la cuenta de carlos y la deja reactivada en la carpeta 9."
+        },
+        {
+          "name": "9 POST usuarios/{id}/reactivar",
+          "item": [
+            {
+              "name": "9.1 Sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_carlos}}/reactivar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_carlos}}",
+                    "reactivar",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "9.2 Estudiante intenta reactivar → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Trae un mensaje en detail', () => pm.expect(pm.response.json().detail).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_estudiante}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_carlos}}/reactivar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_carlos}}",
+                    "reactivar",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "9.3 Usuario que no existe → 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('detail = \"El usuario no existe\"', () => pm.expect(pm.response.json().detail).to.eql(\"El usuario no existe\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/999999/reactivar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "999999",
+                    "reactivar",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "9.4 Reactivar una cuenta ya activa → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('detail = \"La cuenta ya está activa\"', () => pm.expect(pm.response.json().detail).to.eql(\"La cuenta ya está activa\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_laura}}/reactivar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_laura}}",
+                    "reactivar",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "9.5 Reactivar a carlos → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "const perfilValido = (u) => {",
+                      "  pm.expect(u).to.have.all.keys('id', 'email', 'alias', 'rol', 'estado', 'date_joined');",
+                      "  pm.expect(u.id).to.be.a('number');",
+                      "  pm.expect(u.alias).to.match(/^[A-Za-z][A-Za-z0-9_]{2,19}$/);",
+                      "  pm.expect(u.rol).to.be.oneOf(['estudiante', 'admin']);",
+                      "  pm.expect(u.estado).to.be.oneOf(['activo', 'suspendido']);",
+                      "  pm.expect(Date.parse(u.date_joined)).to.not.be.NaN;",
+                      "};",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const u = pm.response.json();",
+                      "pm.test('Estructura del perfil correcta', () => perfilValido(u));",
+                      "pm.test('Queda activo', () => { pm.expect(String(u.id)).to.eql(pm.environment.get('id_carlos')); pm.expect(u.estado).to.eql('activo'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_admin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/{{id_carlos}}/reactivar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "{{id_carlos}}",
+                    "reactivar",
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "name": "9.6 Efecto: la cuenta reactivada vuelve a iniciar sesión → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Content-Type es application/json', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'));",
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Devuelve access y refresh', () => pm.expect(pm.response.json()).to.have.all.keys('access', 'refresh'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email_carlos}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Solo admin. Deja a carlos activo otra vez, así la colección se puede repetir sin recargar la semilla."
+        }
+      ],
+      "description": "Contrato de usuarios. Requiere la semilla (python manage.py seed --postman-env ...) y se ejecuta en este orden: las carpetas dependen de los tokens que guardan las anteriores."
+    }
+  ]
+}
