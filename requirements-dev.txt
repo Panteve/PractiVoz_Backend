@@ -1,0 +1,2 @@
+# Solo para desarrollo y CI (no se instala en producción)
+coverage==7.10.7
