@@ -25,8 +25,10 @@ Siempre contra la base de **pruebas** (`TEST=true` en el `.env`), con el backend
 
    ```powershell
    npm i -g newman newman-reporter-htmlextra
-   newman run postman/practivoz.postman_collection.json -e postman/pruebas.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export postman/reportes/reporte_contrato.html
+   newman run postman/practivoz.postman_collection.json -e postman/pruebas.postman_environment.json -r cli,htmlextra --reporter-htmlextra-skipSensitiveData --reporter-htmlextra-export postman/reportes/reporte_contrato.html
    ```
+
+`--reporter-htmlextra-skipSensitiveData` deja fuera del reporte los encabezados y cuerpos de cada petición y respuesta (contraseñas de prueba y tokens JWT), y conserva las pruebas y sus resultados. Así el reporte se puede subir al repo.
 
 Varias peticiones cambian datos (suspender, aprobar, redirigir, consultar autor…), así que antes de cada corrida hay que volver a correr el paso 1.
 
