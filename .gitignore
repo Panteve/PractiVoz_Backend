@@ -61,3 +61,6 @@ Claude outputs/
 
 # Environment de Postman que genera "python manage.py seed --postman-env" (lleva la contrasena de pruebas)
 *.postman_environment.json
+
+# Copias comprimidas de credenciales locales (llevan el .env)
+*.zip
