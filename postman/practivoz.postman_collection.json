@@ -5546,13 +5546,1945 @@
     },
     {
       "name": "Evaluaciones",
-      "description": "Endpoints 27 a 33 (Brian).",
-      "item": []
+      "description": "Endpoints 27 a 33 (Brian). Ejecutar después de 00 Preparación. CP-039 prepara dos prácticas y CP-043 usa al dueño de la práctica anulada.",
+      "item": [
+        {
+          "name": "27 GET · Listar evaluaciones (CP-038)",
+          "item": [
+            {
+              "name": "CP-038.1 Laura ve solo su evaluación",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Solo aparece la evaluación de Laura', () => {",
+                      "  pm.expect(r.evaluaciones.map(ev => ev.id)).to.eql([Number(pm.environment.get('id_evaluacion'))]);",
+                      "  pm.expect(r.evaluaciones[0].practica.id).to.eql(Number(pm.environment.get('id_practica_evaluada')));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-038.2 El administrador ve las evaluaciones de todos",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Incluye las evaluaciones de la semilla, incluso la retirada', () => {",
+                      "  const ids = r.evaluaciones.map(ev => ev.id);",
+                      "  const claves = ['id_evaluacion', 'id_eval_ofensiva', 'id_eval_pendiente_andinas', 'id_eval_pendiente',",
+                      "    'id_eval_pendiente2', 'id_eval_pendiente3', 'id_eval_aprobado', 'id_eval_sospechosa', 'id_evaluacion_anulada'];",
+                      "  pm.expect(ids).to.include.members(claves.map(k => Number(pm.environment.get(k))));",
+                      "  pm.expect(new Set(ids).size).to.be.at.least(19);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 POST · Crear una evaluación (CP-039)",
+          "item": [
+            {
+              "name": "CP-039.1 Preparación · Declarar una práctica reciente",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// La práctica sigue en curso y lleva menos de dos meses, sea cual sea el día de la prueba.",
+                      "const fecha = dias => new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);",
+                      "pm.variables.set('inicio_reciente', fecha(-7));",
+                      "pm.variables.set('fin_reciente', fecha(60));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                      "const r = pm.response.json();",
+                      "pm.test('Aún no se puede evaluar', () => pm.expect(r.puede_evaluar).to.eql(false));",
+                      "pm.variables.set('id_practica_nueva', r.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/practicas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "practicas",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"empresa_id\": {{id_andinas}},\n  \"fecha_inicio\": \"{{inicio_reciente}}\",\n  \"fecha_fin\": \"{{fin_reciente}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-039.2 Intentar evaluar antes de tiempo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('Todavía no puedes evaluar esta práctica'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"practica_id\": {{id_practica_nueva}},\n  \"puntajes\": [\n    {\n      \"criterio_id\": {{id_carga}},\n      \"puntaje\": 5\n    },\n    {\n      \"criterio_id\": {{id_aprendizaje}},\n      \"puntaje\": 4\n    },\n    {\n      \"criterio_id\": {{id_tutor}},\n      \"puntaje\": 3\n    },\n    {\n      \"criterio_id\": {{id_trato}},\n      \"puntaje\": 4\n    },\n    {\n      \"criterio_id\": {{id_condiciones}},\n      \"puntaje\": 3\n    }\n  ],\n  \"comentario\": \"Buen acompañamiento del tutor, pero la carga horaria fue alta\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-039.3 Preparación · Liberar el cupo que se acaba de usar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_practica_nueva'))));",
+                      "pm.test('La práctica reciente queda anulada', () => pm.expect(r.estado).to.eql(\"anulada\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/practicas/{{id_practica_nueva}}/anular/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "practicas",
+                    "{{id_practica_nueva}}",
+                    "anular",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-039.4 Preparación · Declarar una práctica terminada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                      "const r = pm.response.json();",
+                      "pm.test('Se puede evaluar', () => pm.expect(r.puede_evaluar).to.eql(true));",
+                      "pm.variables.set('id_practica_lista', r.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/practicas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "practicas",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"empresa_id\": {{id_andinas}},\n  \"fecha_inicio\": \"2026-07-01\",\n  \"fecha_fin\": \"2026-11-30\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-039.5 Evaluar con los cinco criterios",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.practica.id).to.eql(Number(pm.variables.get('id_practica_lista'))));",
+                      "pm.test('El total ponderado es 3,85', () => pm.expect(r.puntaje_total).to.eql(3.85));",
+                      "pm.test('Comentario pendiente', () => pm.expect(r.comentario.estado).to.eql(\"pendiente\"));",
+                      "pm.test('Conserva el texto enviado', () => pm.expect(r.comentario.texto).to.eql(\"Buen acompañamiento del tutor, pero la carga horaria fue alta\"));",
+                      "pm.test('Guarda cinco puntajes', () => pm.expect(r.puntajes).to.have.lengthOf(5));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"practica_id\": {{id_practica_lista}},\n  \"puntajes\": [\n    {\n      \"criterio_id\": {{id_carga}},\n      \"puntaje\": 5\n    },\n    {\n      \"criterio_id\": {{id_aprendizaje}},\n      \"puntaje\": 4\n    },\n    {\n      \"criterio_id\": {{id_tutor}},\n      \"puntaje\": 3\n    },\n    {\n      \"criterio_id\": {{id_trato}},\n      \"puntaje\": 4\n    },\n    {\n      \"criterio_id\": {{id_condiciones}},\n      \"puntaje\": 3\n    }\n  ],\n  \"comentario\": \"Buen acompañamiento del tutor, pero la carga horaria fue alta\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-039.6 Repetir la evaluación de la misma práctica",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('Esta práctica ya tiene una evaluación; puedes editarla'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"practica_id\": {{id_practica_lista}},\n  \"puntajes\": [\n    {\n      \"criterio_id\": {{id_carga}},\n      \"puntaje\": 5\n    },\n    {\n      \"criterio_id\": {{id_aprendizaje}},\n      \"puntaje\": 4\n    },\n    {\n      \"criterio_id\": {{id_tutor}},\n      \"puntaje\": 3\n    },\n    {\n      \"criterio_id\": {{id_trato}},\n      \"puntaje\": 4\n    },\n    {\n      \"criterio_id\": {{id_condiciones}},\n      \"puntaje\": 3\n    }\n  ],\n  \"comentario\": \"Buen acompañamiento del tutor, pero la carga horaria fue alta\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-039.7 Enviar un 6 en Aprendizaje",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('El error señala el máximo de 5 en el segundo puntaje', () => pm.expect(r.puntajes[1].puntaje[0]).to.include('5'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"practica_id\": {{id_practica_lista}},\n  \"puntajes\": [\n    {\n      \"criterio_id\": {{id_carga}},\n      \"puntaje\": 5\n    },\n    {\n      \"criterio_id\": {{id_aprendizaje}},\n      \"puntaje\": 6\n    },\n    {\n      \"criterio_id\": {{id_tutor}},\n      \"puntaje\": 3\n    },\n    {\n      \"criterio_id\": {{id_trato}},\n      \"puntaje\": 4\n    },\n    {\n      \"criterio_id\": {{id_condiciones}},\n      \"puntaje\": 3\n    }\n  ],\n  \"comentario\": \"Buen acompañamiento del tutor, pero la carga horaria fue alta\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 GET · Consultar una evaluación (CP-040)",
+          "item": [
+            {
+              "name": "CP-040.1 Consultar como autora",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_evaluacion'))));",
+                      "pm.test('El puntaje original es 3,85', () => pm.expect(r.puntaje_total).to.eql(3.85));",
+                      "pm.test('Comentario aprobado', () => pm.expect(r.comentario.estado).to.eql(\"aprobado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion}}/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion}}",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-040.2 Consultar como administrador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_evaluacion'))));",
+                      "pm.test('El puntaje original es 3,85', () => pm.expect(r.puntaje_total).to.eql(3.85));",
+                      "pm.test('Comentario aprobado', () => pm.expect(r.comentario.estado).to.eql(\"aprobado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion}}/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion}}",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-040.3 Consultar como otra estudiante",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('La evaluación no existe'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion}}/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion}}",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_otro}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 PATCH · Editar una evaluación (CP-041)",
+          "item": [
+            {
+              "name": "CP-041.1 Subir Trato de 4 a 5",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_evaluacion'))));",
+                      "pm.test('El total cambia de 3,85 a 4,00', () => pm.expect(r.puntaje_total).to.eql(4));",
+                      "pm.test('El puntaje de Trato ahora es 5', () => pm.expect(r.puntajes.find(p => p.criterio_id === Number(pm.environment.get('id_trato'))).puntaje).to.eql(5));",
+                      "pm.test('Comentario aprobado', () => pm.expect(r.comentario.estado).to.eql(\"aprobado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion}}/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion}}",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"puntajes\": [\n    {\n      \"criterio_id\": {{id_carga}},\n      \"puntaje\": 5\n    },\n    {\n      \"criterio_id\": {{id_aprendizaje}},\n      \"puntaje\": 4\n    },\n    {\n      \"criterio_id\": {{id_tutor}},\n      \"puntaje\": 3\n    },\n    {\n      \"criterio_id\": {{id_trato}},\n      \"puntaje\": 5\n    },\n    {\n      \"criterio_id\": {{id_condiciones}},\n      \"puntaje\": 3\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-041.2 Editar el comentario aprobado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_evaluacion'))));",
+                      "pm.test('Comentario pendiente', () => pm.expect(r.comentario.estado).to.eql(\"pendiente\"));",
+                      "pm.test('Muestra el texto nuevo', () => pm.expect(r.comentario.texto).to.eql(\"Buen acompañamiento; la carga horaria fue alta en diciembre\"));",
+                      "pm.test('Queda sin motivo de rechazo', () => pm.expect(r.comentario.motivo_rechazo).to.eql(null));",
+                      "pm.test('Conserva el total', () => pm.expect(r.puntaje_total).to.eql(4));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion}}/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion}}",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"comentario\": \"Buen acompañamiento; la carga horaria fue alta en diciembre\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 POST · Retirar una evaluación (CP-042)",
+          "item": [
+            {
+              "name": "CP-042.1 Retirar la evaluación propia",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_evaluacion'))));",
+                      "pm.test('Evaluación retirada', () => pm.expect(r.estado).to.eql(\"retirada\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion}}/retirar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion}}",
+                    "retirar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-042.2 Intentar retirarla de nuevo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('Solo puedes retirar una evaluación publicada'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion}}/retirar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion}}",
+                    "retirar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "32 POST · Volver a publicar una evaluación (CP-043)",
+          "item": [
+            {
+              "name": "CP-043.1 Publicar de nuevo la misma evaluación",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_evaluacion'))));",
+                      "pm.test('Evaluación activa', () => pm.expect(r.estado).to.eql(\"activa\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion}}/publicar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion}}",
+                    "publicar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-043.2 Preparación · Iniciar sesión como sebastian",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Entrega el token del autor', () => {",
+                      "  pm.expect(r.access).to.be.a('string').and.not.empty;",
+                      "  pm.variables.set('token_sebastian', r.access);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"sebastian.vega@uniempresarial.edu.co\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-043.3 Publicar la evaluación de una práctica anulada",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('No puedes volver a publicar la evaluación de una práctica anulada'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_evaluacion_anulada}}/publicar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_evaluacion_anulada}}",
+                    "publicar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_sebastian}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 POST · Ocultar una evaluación (CP-056)",
+          "item": [
+            {
+              "name": "CP-056.1 Consultar la empresa antes de ocultar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_cumbre'))));",
+                      "pm.test('Evaluaciones que cuentan para el promedio', () => pm.expect(r.total_evaluaciones).to.eql(4));",
+                      "pm.test('Puntaje de la empresa 3,25', () => pm.expect(r.puntaje).to.eql(3.25));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/empresas/{{id_cumbre}}/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "empresas",
+                    "{{id_cumbre}}",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-056.2 Intentar ocultar como estudiante",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_sospechosa}}/ocultar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_sospechosa}}",
+                    "ocultar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-056.3 Ocultar la evaluación de 1,00 como administrador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_eval_sospechosa'))));",
+                      "pm.test('Evaluación oculta', () => pm.expect(r.estado).to.eql(\"oculta\"));",
+                      "pm.test('Se ocultó la nota de 1,00', () => pm.expect(r.puntaje_total).to.eql(1));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_sospechosa}}/ocultar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_sospechosa}}",
+                    "ocultar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-056.4 Intentar ocultarla otra vez",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('La evaluación ya está oculta'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_sospechosa}}/ocultar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_sospechosa}}",
+                    "ocultar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-056.5 Consultar la empresa después de ocultar",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_cumbre'))));",
+                      "pm.test('Evaluaciones que cuentan para el promedio', () => pm.expect(r.total_evaluaciones).to.eql(3));",
+                      "pm.test('Puntaje de la empresa 4', () => pm.expect(r.puntaje).to.eql(4));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/empresas/{{id_cumbre}}/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "empresas",
+                    "{{id_cumbre}}",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Este contrato se aplica a las evaluaciones, incluidas las de la cola de moderación.",
+              "if (pm.request.url.getPath().startsWith('/api/evaluaciones/') && [200, 201].includes(pm.response.code)) {",
+              "  const datos = pm.response.json();",
+              "  const lista = datos.evaluaciones || [datos];",
+              "  pm.test('Cada evaluación incluye práctica, estado, puntajes y comentario', () => {",
+              "    pm.expect(lista).to.be.an('array').and.not.empty;",
+              "    lista.forEach(ev => {",
+              "      pm.expect(ev).to.include.all.keys('id', 'practica', 'estado', 'puntaje_total', 'puntajes', 'comentario');",
+              "      pm.expect(ev.practica.id).to.be.a('number');",
+              "      pm.expect(ev.puntaje_total).to.be.a('number').within(1, 5);",
+              "      pm.expect(ev.puntajes).to.be.an('array').and.not.empty;",
+              "    });",
+              "  });",
+              "  pm.test('Sin datos del autor, incluso en los campos anidados', () => {",
+              "    const prohibidos = ['autor', 'autor_id', 'estudiante', 'estudiante_id', 'estudiante_alias', 'alias', 'email', 'correo', 'usuario', 'usuario_id'];",
+              "    function revisar(objeto) {",
+              "      if (!objeto || typeof objeto !== 'object') return;",
+              "      Object.keys(objeto).forEach(clave => {",
+              "        pm.expect(prohibidos).not.to.include(clave.toLowerCase());",
+              "        revisar(objeto[clave]);",
+              "      });",
+              "    }",
+              "    revisar(datos);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Comentarios",
-      "description": "Endpoints 34 a 38 (Brian).",
-      "item": []
+      "description": "Endpoints 34 a 38 (Brian). Ejecutar en orden después de 00 Preparación. CP-052 usa el rechazo de CP-051.",
+      "item": [
+        {
+          "name": "34 GET · Consultar la cola de moderación (CP-048)",
+          "item": [
+            {
+              "name": "CP-048.1 Consultar los pendientes como administrador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "const cola = r.evaluaciones;",
+                      "pm.test('Solo aparecen comentarios pendientes', () => {",
+                      "  pm.expect(cola.map(ev => ev.id)).to.include.members(['id_eval_pendiente', 'id_eval_pendiente2', 'id_eval_pendiente3'].map(k => Number(pm.environment.get(k))));",
+                      "  cola.forEach(ev => pm.expect(ev.comentario.estado).to.eql('pendiente'));",
+                      "});",
+                      "pm.test('Del más antiguo al más reciente según la última actualización', () => {",
+                      "  const fechas = cola.map(ev => Date.parse(ev.fecha_actualizacion));",
+                      "  pm.expect(fechas.every(Number.isFinite)).to.be.true;",
+                      "  pm.expect(fechas[0]).to.be.below(fechas[fechas.length - 1]);",
+                      "  pm.expect(fechas).to.eql([...fechas].sort((a, b) => a - b));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/comentarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "comentarios",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-048.2 Intentar consultar la cola como estudiante",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/comentarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "comentarios",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "35 POST · Retirar un comentario (CP-049)",
+          "item": [
+            {
+              "name": "CP-049.1 Preparación · Iniciar sesión como ana",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Entrega el token del autor', () => {",
+                      "  pm.expect(r.access).to.be.a('string').and.not.empty;",
+                      "  pm.variables.set('token_ana', r.access);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"ana.torres@uniempresarial.edu.co\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-049.2 La autora retira su comentario pendiente",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_eval_pendiente'))));",
+                      "pm.test('Comentario retirado', () => pm.expect(r.comentario.estado).to.eql(\"retirado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_pendiente}}/comentario/retirar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_pendiente}}",
+                    "comentario",
+                    "retirar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_ana}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-049.3 Preparación · Iniciar sesión como juan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Entrega el token del autor', () => {",
+                      "  pm.expect(r.access).to.be.a('string').and.not.empty;",
+                      "  pm.variables.set('token_juan', r.access);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/usuarios/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usuarios",
+                    "login",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"juan.perez@uniempresarial.edu.co\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-049.4 El autor intenta retirar su comentario aprobado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('Un comentario aprobado no se puede retirar'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_aprobado}}/comentario/retirar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_aprobado}}",
+                    "comentario",
+                    "retirar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_juan}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 POST · Aprobar un comentario (CP-050)",
+          "item": [
+            {
+              "name": "CP-050.1 Aprobar como administrador",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_eval_pendiente2'))));",
+                      "pm.test('Comentario aprobado', () => pm.expect(r.comentario.estado).to.eql(\"aprobado\"));",
+                      "pm.test('Queda sin motivo de rechazo', () => pm.expect(r.comentario.motivo_rechazo).to.eql(null));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_pendiente2}}/comentario/aprobar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_pendiente2}}",
+                    "comentario",
+                    "aprobar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-050.2 Repetir la aprobación",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('Solo se aprueba un comentario pendiente'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_pendiente2}}/comentario/aprobar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_pendiente2}}",
+                    "comentario",
+                    "aprobar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-050.3 Intentar aprobar como estudiante",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_pendiente2}}/comentario/aprobar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_pendiente2}}",
+                    "comentario",
+                    "aprobar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_estudiante}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 POST · Rechazar un comentario (CP-051)",
+          "item": [
+            {
+              "name": "CP-051.1 Rechazar sin motivo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('El campo motivo es obligatorio', () => pm.expect(r.motivo).to.be.an('array').and.not.empty);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_pendiente3}}/comentario/rechazar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_pendiente3}}",
+                    "comentario",
+                    "rechazar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "CP-051.2 Rechazar con motivo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_eval_pendiente3'))));",
+                      "pm.test('Comentario rechazado', () => pm.expect(r.comentario.estado).to.eql(\"rechazado\"));",
+                      "pm.test('Devuelve el motivo enviado', () => pm.expect(r.comentario.motivo_rechazo).to.eql(\"Menciona el nombre del jefe inmediato\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_pendiente3}}/comentario/rechazar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_pendiente3}}",
+                    "comentario",
+                    "rechazar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"motivo\": \"Menciona el nombre del jefe inmediato\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "38 POST · Ocultar un comentario (CP-052)",
+          "item": [
+            {
+              "name": "CP-052.1 Ocultar el comentario aprobado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                      "const r = pm.response.json();",
+                      "pm.test('Corresponde al ID solicitado', () => pm.expect(r.id).to.eql(Number(pm.variables.get('id_eval_aprobado'))));",
+                      "pm.test('Comentario oculto', () => pm.expect(r.comentario.estado).to.eql(\"oculto\"));",
+                      "pm.test('Evaluación activa', () => pm.expect(r.estado).to.eql(\"activa\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_aprobado}}/comentario/ocultar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_aprobado}}",
+                    "comentario",
+                    "ocultar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "CP-052.2 Intentar ocultar el rechazado en CP-051",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "const r = pm.response.json();",
+                      "pm.test('Explica el motivo del rechazo', () => pm.expect(r.detail).to.include('Solo se oculta un comentario aprobado'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/evaluaciones/{{id_eval_pendiente3}}/comentario/ocultar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "evaluaciones",
+                    "{{id_eval_pendiente3}}",
+                    "comentario",
+                    "ocultar",
+                    ""
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Este contrato se aplica a las evaluaciones, incluidas las de la cola de moderación.",
+              "if (pm.request.url.getPath().startsWith('/api/evaluaciones/') && [200, 201].includes(pm.response.code)) {",
+              "  const datos = pm.response.json();",
+              "  const lista = datos.evaluaciones || [datos];",
+              "  pm.test('Cada evaluación incluye práctica, estado, puntajes y comentario', () => {",
+              "    pm.expect(lista).to.be.an('array').and.not.empty;",
+              "    lista.forEach(ev => {",
+              "      pm.expect(ev).to.include.all.keys('id', 'practica', 'estado', 'puntaje_total', 'puntajes', 'comentario');",
+              "      pm.expect(ev.practica.id).to.be.a('number');",
+              "      pm.expect(ev.puntaje_total).to.be.a('number').within(1, 5);",
+              "      pm.expect(ev.puntajes).to.be.an('array').and.not.empty;",
+              "    });",
+              "  });",
+              "  pm.test('Sin datos del autor, incluso en los campos anidados', () => {",
+              "    const prohibidos = ['autor', 'autor_id', 'estudiante', 'estudiante_id', 'estudiante_alias', 'alias', 'email', 'correo', 'usuario', 'usuario_id'];",
+              "    function revisar(objeto) {",
+              "      if (!objeto || typeof objeto !== 'object') return;",
+              "      Object.keys(objeto).forEach(clave => {",
+              "        pm.expect(prohibidos).not.to.include(clave.toLowerCase());",
+              "        revisar(objeto[clave]);",
+              "      });",
+              "    }",
+              "    revisar(datos);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Auditoría",
