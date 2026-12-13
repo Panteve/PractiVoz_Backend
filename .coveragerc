@@ -1,0 +1,10 @@
+[run]
+source = .
+omit =
+    .venv/*
+    */migrations/*
+    */tests/*
+    */test_*.py
+    manage.py
+    config/asgi.py
+    config/wsgi.py
