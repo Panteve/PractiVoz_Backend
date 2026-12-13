@@ -1,3 +1,8 @@
+"""Pruebas unitarias de EmpresaService (U10).
+
+Los repositorios se reemplazan por Mock: ninguna prueba toca la base de datos.
+"""
+
 # --- U10: el puntaje solo se publica con el mínimo de evaluaciones y a 2 decimales ---
 from decimal import Decimal
 from unittest.mock import Mock
