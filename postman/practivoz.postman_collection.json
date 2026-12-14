@@ -4991,7 +4991,7 @@
                   "pm.test('responde 200', () => pm.response.to.have.status(200));",
                   "",
                   "pm.test('queda anulada', () => pm.expect(pm.response.json().estado).to.eql('anulada'));",
-                  "pm.test('trae fecha_anulacion', () => pm.expect(pm.response.json()).to.have.property('fecha_anulacion'));"
+                  "pm.test('no le muestra fecha_anulacion a la estudiante (solo la ve el admin)', () => pm.expect(pm.response.json()).to.not.have.property('fecha_anulacion'));"
                 ]
               }
             }
