@@ -143,10 +143,8 @@ ESTUDIANTES = [
         ("ceiba", -650, -470, "Practicante de calidad", dict(
             puntajes=[3, 4, 3, 4, 3], estado_comentario="aprobado",
             comentario="Conocí normas ISO y auditorías internas. El horario era flexible.")),
-        ("sabana", -400, -230, "Auxiliar de mercadeo", dict(
-            puntajes=[4, 4, 4, 5, 4], estado_comentario="aprobado",
-            comentario="Muy buen trato y me dejaron proponer campañas para redes sociales.")),
         ("andes", -200, -40, "Auxiliar de despachos", dict(puntajes=[2, 2, 3, 2, 2])),
+        # Escenario de la demo en vivo: le queda un cupo libre para declarar y evaluar una práctica
     ]),
     ("julian", "Faro_Norte", [
         ("mirador", -700, -560, "Auxiliar de reservas", dict(
