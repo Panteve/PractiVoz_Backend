@@ -50,5 +50,4 @@ El entorno incluye credenciales de prueba. Antes de compartir un reporte, compru
 
 ## Reportes actuales
 
-- `reportes/reporte_contrato_usuarios_auditoria.html`: endpoints 1 a 9 y 39 a 41 (Andrés, 12/12/2026). 83 peticiones, 275 verificaciones, 0 fallas.
-- [Evaluaciones y comentarios](reportes/reporte_contrato_evaluaciones_comentarios.html) · Endpoints 27 a 38 (Brian, 12/12/2026). 12 casos, 40 peticiones incluidas las de preparación, 136 verificaciones y 0 fallas.
+- `reportes/reporte_contrato_completo.html`: colección completa, los 41 endpoints (13/12/2026). 177 peticiones, 527 verificaciones y 1 falla (CP-034.1). Generado sin cabeceras ni cuerpos con datos sensibles.
